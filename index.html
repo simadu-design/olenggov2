@@ -3927,6 +3927,7 @@
             }
 
             function applyRoleUiSync() {
+                if (typeof isKonsumenActiveView === 'function' && isKonsumenActiveView()) return;
                 cleanHomeQuickSettingsStrip();
                 injectHeaderGearButton();
             }
@@ -3970,7 +3971,7 @@
         })();
     </script>
 
-    <!-- MODUL PEROMBAKAN UI/UX KHUSUS HALAMAN KONSUMEN (TANPA MERUSAK DRIVER, TOKO & MASTER CONTROL) -->
+    <!-- MODUL PEROMBAKAN UI/UX KHUSUS HALAMAN KONSUMEN (DITERAPKAN KE SEMUA KONSUMEN & MODE KONSUMEN) -->
     <script id="olenggo-konsumen-ui-revamp">
         (function () {
             if (window.__ogKonsumenRevampBound) return;
