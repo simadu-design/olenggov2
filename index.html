@@ -6362,5 +6362,362 @@ function getAccountOrders() { const delOrderSet = new Set([...(window.deletedOrd
   setInterval(scrubDbAndStorage, 2500);
 })();
 </script>
+<script id="olenggo-konsumen-ui">
+(function(){
+  const STYLE_ID = "olenggo-konsumen-style";
+  if (!document.getElementById(STYLE_ID)) {
+    const st = document.createElement("style");
+    st.id = STYLE_ID;
+    st.textContent = `
+      :root { --og-orange:#F58220; --og-dark:#191919; --og-white:#FFFFFF; --og-border:#E6E8EC; --og-muted:#6B7280; }
+      body.og-konsumen-mode { background:#FFFFFF !important; color:#191919 !important; padding-bottom:84px !important; }
+      .og-k-wrap { max-width:520px; margin:0 auto; padding:12px 14px 24px; }
+      .og-k-account { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#FFFFFF; border:1px solid var(--og-border); border-radius:16px; padding:10px 12px; box-shadow:0 4px 14px rgba(0,0,0,.04); margin-bottom:12px; flex-wrap:wrap; }
+      .og-k-user { display:flex; align-items:center; gap:10px; min-width:0; flex:1 1 150px; }
+      .og-k-avatar { width:44px; height:44px; border-radius:999px; background:#F3F4F6; color:#191919; display:flex; align-items:center; justify-content:center; font-weight:700; overflow:hidden; flex-shrink:0; border:1.5px solid var(--og-orange); }
+      .og-k-avatar img { width:100%; height:100%; object-fit:cover; }
+      .og-k-name { font-size:14px; font-weight:700; color:#191919; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .og-k-phone { font-size:12px; color:var(--og-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .og-k-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+      .og-k-iconbtn { position:relative; min-width:44px; height:44px; padding:0 8px; border-radius:12px; border:1px solid var(--og-border); background:#FFFFFF; color:#191919; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:10px; font-weight:600; cursor:pointer; }
+      .og-k-iconbtn.primary { background:#191919; color:#FFFFFF; border-color:#191919; }
+      .og-k-iconbtn.orange { background:var(--og-orange); color:#FFFFFF; border-color:var(--og-orange); }
+      .og-k-badge { position:absolute; top:-4px; right:-4px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:#EF4444; color:#FFFFFF; font-size:10px; font-weight:700; display:none; align-items:center; justify-content:center; line-height:1; }
+      .og-k-badge.show { display:inline-flex; }
+      .og-k-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin:14px 0; }
+      .og-k-tile { aspect-ratio:1 / 1.02; min-height:124px; background:#FFFFFF; border:1.5px solid var(--og-border); border-radius:18px; padding:14px 10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.04); transition:transform .12s ease, border-color .12s ease; }
+      .og-k-tile:active { transform:scale(.98); border-color:var(--og-orange); }
+      .og-k-tile-ico { width:54px; height:54px; border-radius:16px; background:var(--og-orange); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-size:24px; }
+      .og-k-tile-lbl { font-size:14px; font-weight:700; color:#191919; text-align:center; line-height:1.25; }
+      .og-k-card { background:#FFFFFF; border:1px solid var(--og-border); border-radius:16px; padding:12px 14px; margin-bottom:12px; box-shadow:0 4px 14px rgba(0,0,0,.03); }
+      .og-k-card-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+      .og-k-card-title { font-size:14px; font-weight:700; color:#191919; display:flex; align-items:center; gap:6px; }
+      .og-k-link { background:none; border:none; color:var(--og-orange); font-size:12px; font-weight:700; cursor:pointer; padding:4px; }
+      .og-k-footer { text-align:center; padding:18px 10px 10px; color:#191919; }
+      .og-k-footer .pw { font-size:10px; letter-spacing:1.5px; font-weight:700; color:#6B7280; }
+      .og-k-footer .brand { font-size:22px; font-weight:900; margin:2px 0; }
+      .og-k-footer .brand .si { color:#191919; }
+      .og-k-footer .brand .madu { color:var(--og-orange); }
+      .og-k-footer .sub { font-size:12px; font-weight:800; color:var(--og-orange); letter-spacing:.5px; }
+      .og-k-footer .tag { font-size:11px; color:#4B5563; margin-top:2px; }
+      .og-k-bnav { position:fixed; left:0; right:0; bottom:0; height:64px; background:#FFFFFF; border-top:1px solid var(--og-border); display:grid; grid-template-columns:1fr 1px 1fr; align-items:center; z-index:9990; box-shadow:0 -4px 16px rgba(0,0,0,.05); }
+      .og-k-bnav-div { width:1px; height:34px; background:#E5E7EB; }
+      .og-k-bnav-btn { height:100%; border:none; background:transparent; color:#191919; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:12px; font-weight:700; cursor:pointer; }
+      .og-k-bnav-btn.active { color:var(--og-orange); }
+      .og-k-sheet-backdrop { position:fixed; inset:0; background:rgba(25,25,25,.55); display:none; align-items:flex-end; justify-content:center; z-index:9995; }
+      .og-k-sheet-backdrop.open { display:flex; }
+      .og-k-sheet { width:100%; max-width:520px; max-height:84vh; overflow-y:auto; background:#FFFFFF; border-radius:20px 20px 0 0; padding:16px; }
+      .og-k-menu-item { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; border:1px solid var(--og-border); border-radius:12px; background:#FFFFFF; margin-bottom:8px; text-align:left; cursor:pointer; }
+      .og-k-menu-item:active { background:#FFF7ED; border-color:var(--og-orange); }
+      .og-k-menu-left { display:flex; align-items:center; gap:10px; }
+      .og-k-menu-ico { width:36px; height:36px; border-radius:10px; background:#FFF7ED; color:var(--og-orange); display:flex; align-items:center; justify-content:center; font-weight:700; flex-shrink:0; }
+      .og-k-menu-t { font-size:13px; font-weight:700; color:#191919; }
+      .og-k-menu-d { font-size:11px; color:#6B7280; }
+      .og-hidden-orig { display:none !important; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function isKonsumenRole() {
+    const u = window.currentUser || window.user || window.activeUser || {};
+    const role = String(u.role || u.user_role || u.tipe || localStorage.getItem("olenggo_role") || localStorage.getItem("role") || "konsumen").toLowerCase();
+    if (["driver","ojek","toko","merchant","store","admin","master","master_control"].some(r => role.includes(r))) return false;
+    const bodyText = (document.body.innerText || "").toLowerCase();
+    if (bodyText.includes("master control") && !bodyText.includes("pesan ojek")) return false;
+    return true;
+  }
+
+  function clickMatching(selectors, labelRegex) {
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (el && !el.closest("#olenggo-konsumen-root")) { el.click(); return true; }
+    }
+    if (labelRegex) {
+      const all = Array.from(document.querySelectorAll("button,a,[role=button],.nav-item,.tab-btn"));
+      const found = all.find(el => !el.closest("#olenggo-konsumen-root") && labelRegex.test((el.innerText || el.title || el.getAttribute("aria-label") || "").trim()));
+      if (found) { found.click(); return true; }
+    }
+    return false;
+  }
+
+  function hideGearAndForbidden() {
+    document.querySelectorAll("button,a,[role=button],div,span,section").forEach(el => {
+      if (el.closest("#olenggo-konsumen-root")) return;
+      const txt = (el.innerText || "").trim();
+      const aria = (el.getAttribute("aria-label") || el.title || "").toLowerCase();
+      if ((/pengaturan|settings|gerigi/i.test(aria) || /⚙|🛠|🔧/.test(txt)) && el.offsetHeight > 0 && el.offsetHeight < 64 && el.offsetWidth < 90) {
+        el.classList.add("og-hidden-orig");
+      }
+      if (/koperasi desa merah putih|desa tegallega/i.test(txt) && txt.length < 220) {
+        el.classList.add("og-hidden-orig");
+      }
+    });
+  }
+
+  function syncBadgesAndAccount(root) {
+    const u = window.currentUser || window.user || {};
+    const nameEl = root.querySelector("#ogKName");
+    const phoneEl = root.querySelector("#ogKPhone");
+    const authLbl = root.querySelector("#ogKAuthLbl");
+    const avEl = root.querySelector("#ogKAvatar");
+
+    const nama = u.nama || u.name || u.full_name || localStorage.getItem("olenggo_user_name") || "Konsumen OLENGGO";
+    const hp = u.phone || u.no_hp || u.whatsapp || u.email || localStorage.getItem("olenggo_user_phone") || "Kec. Lengkong, Sukabumi";
+    const foto = u.avatar || u.photo_url || u.foto || "";
+    const loggedIn = Boolean(u.id || u.phone || u.email || localStorage.getItem("olenggo_logged_in") === "true" || /logout|keluar/i.test(document.body.innerText));
+
+    if (nameEl) nameEl.textContent = nama;
+    if (phoneEl) phoneEl.textContent = hp;
+    if (authLbl) authLbl.textContent = loggedIn ? "Logout" : "Login";
+    if (avEl) {
+      if (foto) avEl.innerHTML = `<img src="${foto}" alt="Profil">`;
+      else avEl.textContent = (nama || "K").trim().charAt(0).toUpperCase();
+    }
+
+    const nCount = Number(window.unreadNotifCount ?? window.notifCount ?? 0);
+    const cCount = Number(window.unreadChatCount ?? window.chatCount ?? 0);
+    const nBadge = root.querySelector("#ogKNotifBadge");
+    const cBadge = root.querySelector("#ogKChatBadge");
+    if (nBadge) { nBadge.textContent = nCount > 99 ? "99+" : String(nCount); nBadge.classList.toggle("show", nCount > 0); }
+    if (cBadge) { cBadge.textContent = cCount > 99 ? "99+" : String(cCount); cBadge.classList.toggle("show", cCount > 0); }
+
+    const activeBox = root.querySelector("#ogKActiveOrders");
+    const list = Array.isArray(window.activeOrders) ? window.activeOrders : (Array.isArray(window.orders) ? window.orders.filter(o => !/selesai|batal|cancelled|completed|done/i.test(String(o.status || ""))) : []);
+    if (activeBox) {
+      if (!list || list.length === 0) {
+        activeBox.innerHTML = `<div style="font-size:13px;color:#4B5563;">Belum ada pesanan aktif saat ini.</div>`;
+      } else {
+        activeBox.innerHTML = list.slice(0, 3).map(o => `<div style="padding:8px 10px;border:1px solid #F3F4F6;border-radius:10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><div style="font-size:13px;font-weight:700;">${o.layanan || o.type || "Pesanan"} #${o.id || o.kode || ""}</div><div style="font-size:11px;color:#6B7280;">${o.tujuan || o.alamat_tujuan || o.merchant_name || ""}</div></div><span style="font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:#FFF7ED;color:#F58220;">${o.status || "Diproses"}</span></div>`).join("");
+      }
+    }
+  }
+
+  function mountKonsumenUI() {
+    if (!isKonsumenRole()) return;
+    document.body.classList.add("og-konsumen-mode");
+    hideGearAndForbidden();
+
+    if (document.getElementById("olenggo-konsumen-root")) {
+      syncBadgesAndAccount(document.getElementById("olenggo-konsumen-root"));
+      return;
+    }
+
+    const root = document.createElement("div");
+    root.id = "olenggo-konsumen-root";
+    root.innerHTML = `
+      <div class="og-k-wrap" id="ogKHomeView">
+        <div class="og-k-account">
+          <div class="og-k-user" id="ogKProfileTrigger">
+            <div class="og-k-avatar" id="ogKAvatar">K</div>
+            <div style="min-width:0;">
+              <div class="og-k-name" id="ogKName">Konsumen OLENGGO</div>
+              <div class="og-k-phone" id="ogKPhone">Kec. Lengkong, Sukabumi</div>
+            </div>
+          </div>
+          <div class="og-k-actions">
+            <button type="button" class="og-k-iconbtn" id="ogKBtnNotif" aria-label="Notifikasi">
+              <span>🔔</span><span>Notif</span>
+              <span class="og-k-badge" id="ogKNotifBadge"></span>
+            </button>
+            <button type="button" class="og-k-iconbtn" id="ogKBtnChat" aria-label="Live Chat">
+              <span>💬</span><span>Chat</span>
+              <span class="og-k-badge" id="ogKChatBadge"></span>
+            </button>
+            <button type="button" class="og-k-iconbtn" id="ogKBtnRefresh" aria-label="Refresh">
+              <span>🔄</span><span>Refresh</span>
+            </button>
+            <button type="button" class="og-k-iconbtn orange" id="ogKBtnAuth" aria-label="Login atau Logout">
+              <span>⏻</span><span id="ogKAuthLbl">Login</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="og-k-card" id="ogKSearchHost">
+          <input id="ogKSearchInput" type="search" placeholder="Cari layanan, kuliner, atau barang di Lengkong..." style="width:100%;border:1px solid #E5E7EB;border-radius:12px;padding:10px 12px;font-size:13px;outline:none;" />
+          <div id="ogKBannerHost" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="og-k-grid" id="ogKServiceGrid">
+          <button type="button" class="og-k-tile" id="ogKTileOjek">
+            <div class="og-k-tile-ico">🛵</div>
+            <div class="og-k-tile-lbl">PESAN OJEK</div>
+          </button>
+          <button type="button" class="og-k-tile" id="ogKTileMakanan">
+            <div class="og-k-tile-ico">🍽️</div>
+            <div class="og-k-tile-lbl">PESAN MAKANAN</div>
+          </button>
+          <button type="button" class="og-k-tile" id="ogKTileMarket">
+            <div class="og-k-tile-ico">🛍️</div>
+            <div class="og-k-tile-lbl">OLENG MARKET</div>
+          </button>
+          <button type="button" class="og-k-tile" id="ogKTileRiwayat">
+            <div class="og-k-tile-ico">🕒</div>
+            <div class="og-k-tile-lbl">RIWAYAT</div>
+          </button>
+        </div>
+
+        <div class="og-k-card" id="ogKMapSection">
+          <div class="og-k-card-head">
+            <div class="og-k-card-title"><span>📍</span><span>Peta dan Lokasi Terkini</span></div>
+            <button type="button" class="og-k-link" id="ogKBtnLihatPeta">Lihat Peta &gt;</button>
+          </div>
+          <div id="ogKMapMount"></div>
+        </div>
+
+        <div class="og-k-card" id="ogKActiveSection">
+          <div class="og-k-card-head">
+            <div class="og-k-card-title"><span>📋</span><span>Pesanan Aktif</span></div>
+            <button type="button" class="og-k-link" id="ogKBtnLihatSemuaOrder">Lihat Semua &gt;</button>
+          </div>
+          <div id="ogKActiveOrders"><div style="font-size:13px;color:#4B5563;">Belum ada pesanan aktif saat ini.</div></div>
+        </div>
+
+        <footer class="og-k-footer" id="ogKFooterSimadu">
+          <div class="pw">POWERED BY</div>
+          <div class="brand"><span class="si">SI</span><span class="madu">MADU</span></div>
+          <div class="sub">MARTABAK MANIS SIMADU</div>
+          <div class="tag">Technology &amp; Digital Innovation</div>
+        </footer>
+      </div>
+
+      <div class="og-k-sheet-backdrop" id="ogKMenuSheet">
+        <div class="og-k-sheet">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <strong style="font-size:15px;">Menu Aplikasi</strong>
+            <button type="button" id="ogKCloseSheet" style="border:none;background:#F3F4F6;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">✕</button>
+          </div>
+          <button type="button" class="og-k-menu-item" data-act="profil"><div class="og-k-menu-left"><div class="og-k-menu-ico">👤</div><div><div class="og-k-menu-t">Profil Saya</div><div class="og-k-menu-d">Lihat dan perbarui identitas akun</div></div></div><span>›</span></button>
+          <button type="button" class="og-k-menu-item" data-act="akun"><div class="og-k-menu-left"><div class="og-k-menu-ico">⚙️</div><div><div class="og-k-menu-t">Pengaturan Akun</div><div class="og-k-menu-d">Preferensi data dan kontak akun</div></div></div><span>›</span></button>
+          <button type="button" class="og-k-menu-item" data-act="aplikasi"><div class="og-k-menu-left"><div class="og-k-menu-ico">📱</div><div><div class="og-k-menu-t">Pengaturan Aplikasi</div><div class="og-k-menu-d">Tampilan, notifikasi, dan izin perangkat</div></div></div><span>›</span></button>
+          <button type="button" class="og-k-menu-item" data-act="saldo"><div class="og-k-menu-left"><div class="og-k-menu-ico">💳</div><div><div class="og-k-menu-t">Saldo dan Transaksi</div><div class="og-k-menu-d">Cek saldo, top-up, dan riwayat transaksi</div></div></div><span>›</span></button>
+          <button type="button" class="og-k-menu-item" data-act="notif"><div class="og-k-menu-left"><div class="og-k-menu-ico">🔔</div><div><div class="og-k-menu-t">Notifikasi</div><div class="og-k-menu-d">Pemberitahuan pesanan dan info terbaru</div></div></div><span>›</span></button>
+          <button type="button" class="og-k-menu-item" data-act="chat"><div class="og-k-menu-left"><div class="og-k-menu-ico">💬</div><div><div class="og-k-menu-t">Live Chat Bantuan</div><div class="og-k-menu-d">Hubungi admin / bantuan OLENGGO</div></div></div><span>›</span></button>
+          <button type="button" class="og-k-menu-item" data-act="keamanan"><div class="og-k-menu-left"><div class="og-k-menu-ico">🔐</div><div><div class="og-k-menu-t">Keamanan dan Password</div><div class="og-k-menu-d">Kelola keamanan akses akun Anda</div></div></div><span>›</span></button>
+          <button type="button" class="og-k-menu-item" data-act="info"><div class="og-k-menu-left"><div class="og-k-menu-ico">ℹ️</div><div><div class="og-k-menu-t">Informasi Aplikasi</div><div class="og-k-menu-d">OLENGGO • Layanan Warga Lengkong</div></div></div><span>›</span></button>
+          <button type="button" class="og-k-menu-item" data-act="logout"><div class="og-k-menu-left"><div class="og-k-menu-ico">⏻</div><div><div class="og-k-menu-t">Keluar Akun</div><div class="og-k-menu-d">Akhiri sesi akun saat ini</div></div></div><span>›</span></button>
+        </div>
+      </div>
+
+      <nav class="og-k-bnav" aria-label="Navigasi Konsumen">
+        <button type="button" class="og-k-bnav-btn active" id="ogKNavHome"><span>🏠</span><span>Beranda</span></button>
+        <div class="og-k-bnav-div"></div>
+        <button type="button" class="og-k-bnav-btn" id="ogKNavMenu"><span>⊞</span><span>Menu Aplikasi</span></button>
+      </nav>
+    `;
+
+    document.body.prepend(root);
+
+    // Pindahkan elemen peta & banner asli bila ditemukan tanpa menghapus logikanya
+    const origMap = document.querySelector("#map, .leaflet-container, [id*=map], [class*=peta]");
+    if (origMap && !origMap.closest("#olenggo-konsumen-root")) {
+      const mount = root.querySelector("#ogKMapMount");
+      if (mount) mount.appendChild(origMap);
+    }
+
+    const origBanner = document.querySelector("[class*=banner], [id*=banner]");
+    if (origBanner && !origBanner.closest("#olenggo-konsumen-root") && !/koperasi desa merah putih|desa tegallega/i.test(origBanner.innerText || "")) {
+      const bHost = root.querySelector("#ogKBannerHost");
+      if (bHost) bHost.appendChild(origBanner);
+    }
+
+    root.querySelector("#ogKTileOjek").onclick = () => {
+      if (typeof window.openOjek === "function") return window.openOjek();
+      clickMatching(["[data-service=ojek]", "#btnOjek", "#menuOjek", ".btn-ojek"], /pesan ojek|ojek/i);
+    };
+    root.querySelector("#ogKTileMakanan").onclick = () => {
+      if (typeof window.openFood === "function") return window.openFood();
+      if (typeof window.openMakanan === "function") return window.openMakanan();
+      clickMatching(["[data-service=makanan]", "[data-service=food]", "#btnMakanan", "#btnFood", ".btn-makanan"], /pesan makanan|kuliner|makanan/i);
+    };
+    root.querySelector("#ogKTileMarket").onclick = () => {
+      if (typeof window.openMarket === "function") return window.openMarket();
+      clickMatching(["[data-service=market]", "#btnMarket", "#menuMarket", ".btn-market"], /oleng market|market|barang/i);
+    };
+    root.querySelector("#ogKTileRiwayat").onclick = () => {
+      if (typeof window.openRiwayat === "function") return window.openRiwayat();
+      if (typeof window.openHistory === "function") return window.openHistory();
+      clickMatching(["[data-tab=riwayat]", "[data-tab=history]", "#navRiwayat", "#btnRiwayat"], /riwayat/i);
+    };
+
+    root.querySelector("#ogKBtnNotif").onclick = () => {
+      if (typeof window.openNotif === "function") return window.openNotif();
+      if (typeof window.openNotifications === "function") return window.openNotifications();
+      clickMatching(["#btnNotif", "#notifBtn", "[data-action=notif]", "[aria-label*=notif i]"], /notifikasi/i);
+    };
+    root.querySelector("#ogKBtnChat").onclick = () => {
+      if (typeof window.openChat === "function") return window.openChat();
+      clickMatching(["#btnChat", "#chatBtn", "[data-action=chat]", "[aria-label*=chat i]"], /chat|pesan/i);
+    };
+    root.querySelector("#ogKBtnRefresh").onclick = () => {
+      if (typeof window.refreshApp === "function") return window.refreshApp();
+      if (typeof window.loadAllData === "function") return window.loadAllData();
+      syncBadgesAndAccount(root);
+      location.reload();
+    };
+    root.querySelector("#ogKBtnAuth").onclick = () => {
+      const lbl = root.querySelector("#ogKAuthLbl")?.textContent || "";
+      if (/logout/i.test(lbl) && typeof window.logout === "function") return window.logout();
+      if (!/logout/i.test(lbl) && typeof window.openLogin === "function") return window.openLogin();
+      clickMatching(["#btnLogout", "#btnLogin", "[data-action=auth]"], /logout|keluar|login|masuk/i);
+    };
+    root.querySelector("#ogKProfileTrigger").onclick = () => {
+      if (typeof window.openProfile === "function") return window.openProfile();
+      clickMatching(["#navProfil", "#btnProfil", "[data-tab=profil]"], /profil/i);
+    };
+    root.querySelector("#ogKBtnLihatPeta").onclick = () => {
+      if (typeof window.openFullMap === "function") return window.openFullMap();
+      clickMatching(["#btnLihatPeta", "[data-action=map]"], /lihat peta/i);
+    };
+    root.querySelector("#ogKBtnLihatSemuaOrder").onclick = () => {
+      if (typeof window.openOrders === "function") return window.openOrders();
+      clickMatching(["#navPesanan", "#btnSemuaPesanan", "[data-tab=pesanan]"], /lihat semua|pesanan/i);
+    };
+
+    const searchInput = root.querySelector("#ogKSearchInput");
+    searchInput.addEventListener("input", () => {
+      const origSearch = document.querySelector("input[type=search], input[placeholder*="Cari" i], #searchInput");
+      if (origSearch && origSearch !== searchInput) {
+        origSearch.value = searchInput.value;
+        origSearch.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
+
+    const sheet = root.querySelector("#ogKMenuSheet");
+    root.querySelector("#ogKNavHome").onclick = () => {
+      sheet.classList.remove("open");
+      root.querySelector("#ogKNavHome").classList.add("active");
+      root.querySelector("#ogKNavMenu").classList.remove("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    root.querySelector("#ogKNavMenu").onclick = () => {
+      sheet.classList.add("open");
+      root.querySelector("#ogKNavMenu").classList.add("active");
+      root.querySelector("#ogKNavHome").classList.remove("active");
+    };
+    root.querySelector("#ogKCloseSheet").onclick = () => sheet.classList.remove("open");
+    sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.classList.remove("open"); });
+
+    sheet.querySelectorAll(".og-k-menu-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const act = btn.getAttribute("data-act");
+        sheet.classList.remove("open");
+        if (act === "profil") root.querySelector("#ogKProfileTrigger").click();
+        else if (act === "notif") root.querySelector("#ogKBtnNotif").click();
+        else if (act === "chat") root.querySelector("#ogKBtnChat").click();
+        else if (act === "saldo") clickMatching(["[data-tab=saldo]", "#btnSaldo", "#menuSaldo"], /saldo|transaksi|deposit/i);
+        else if (act === "akun" || act === "keamanan") root.querySelector("#ogKProfileTrigger").click();
+        else if (act === "aplikasi" || act === "info") clickMatching(["[data-tab=info]", "#btnInfo"], /informasi|tentang/i);
+        else if (act === "logout") root.querySelector("#ogKBtnAuth").click();
+      });
+    });
+
+    syncBadgesAndAccount(root);
+    setInterval(() => { hideGearAndForbidden(); syncBadgesAndAccount(root); }, 2500);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountKonsumenUI);
+  else mountKonsumenUI();
+})();
+</script>
 </body>
 </html>
