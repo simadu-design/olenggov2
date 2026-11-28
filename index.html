@@ -47,6 +47,9 @@
         body { font-family: 'Plus Jakarta Sans', sans-serif; background: #171717; color: #171717; }
         .map-container { height: 220px; width: 100%; border-radius: 1.25rem; z-index: 1 !important; position: relative; }
         .leaflet-container { z-index: 1 !important; }
+        #modal-fullscreen-map { z-index: 9990 !important; }
+        #fullscreen-map-canvas { z-index: 10 !important; }
+        #fullscreen-map-canvas .leaflet-container { z-index: 10 !important; }
         .og-map-overlay-controls {
             position: absolute;
             top: 10px;
@@ -313,39 +316,6 @@
 
         <div id="view-merchant-detail" class="absolute inset-0 bg-white z-40 hidden flex flex-col overflow-y-auto"></div>
 
-        <div id="modal-fullscreen-map" class="fixed inset-0 bg-[#171717] z-[80] hidden flex flex-col">
-            <div class="bg-[#171717] text-white px-4 py-3 flex items-center justify-between border-b-2 border-[#FF7900] gap-2">
-                <button type="button" onclick="closeFullscreenMap()" class="px-3 py-1.5 bg-[#FF7900] text-white rounded-xl text-xs font-black cursor-pointer shrink-0">
-                    <i class="fa-solid fa-compress mr-1"></i> Tutup Full Layar
-                </button>
-                <span id="fs-map-title" class="text-xs font-black text-[#FF9800] truncate">Peta Lokasi Full Layar</span>
-                <button type="button" onclick="toggleMapLayerMode()" class="px-2.5 py-1.5 bg-[#292929] text-[#FF9800] rounded-xl text-xs font-extrabold cursor-pointer shrink-0">
-                    <i class="fa-solid fa-layer-group"></i> <span class="map-layer-label">Satelit</span>
-                </button>
-            </div>
-            <div id="fullscreen-map-canvas" class="flex-1 w-full z-10"></div>
-            <div class="bg-white p-3 border-t-2 border-[#FF7900] space-y-2 text-xs">
-                <div class="flex gap-1.5 flex-wrap items-center justify-between">
-                    <div class="flex gap-1.5 flex-wrap">
-                        <button type="button" id="fs-btn-pickup" onclick="setRouteStepMode('pickup', 'fs-map')" class="px-2.5 py-1 rounded-xl bg-[#171717] text-[#FF9800] text-[10px] font-black cursor-pointer">Titik Jemput</button>
-                        <button type="button" id="fs-btn-dest" onclick="setRouteStepMode('dest', 'fs-map')" class="px-2.5 py-1 rounded-xl bg-white text-[#171717] border border-neutral-300 text-[10px] font-bold cursor-pointer">Titik Tujuan</button>
-                        <button type="button" onclick="triggerLiveGPSToPickup('fs-map')" class="px-2.5 py-1 bg-[#FF7900] text-white rounded-xl text-[10px] font-black cursor-pointer">
-                            <i class="fa-solid fa-crosshairs"></i> GPS Lokasi Terkini
-                        </button>
-                    </div>
-                    <button type="button" onclick="openFullGoogleMapsForCoords(destLatLng[0], destLatLng[1], '')" class="px-2.5 py-1 bg-[#171717] text-white rounded-xl text-[10px] font-black cursor-pointer">
-                        <i class="fa-solid fa-diamond-turn-right text-[#FF9800]"></i> Google Maps
-                    </button>
-                </div>
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <span id="fs-map-info" class="font-bold text-[#171717] truncate">Klik peta untuk memilih titik jemput / tujuan</span>
-                    <button type="button" onclick="closeFullscreenMap()" class="px-3 py-1.5 bg-[#171717] text-[#FF9800] rounded-xl text-[11px] font-black cursor-pointer">
-                        Simpan &amp; Kembali
-                    </button>
-                </div>
-            </div>
-        </div>
-
         <div id="modal-chat-partner-info" class="absolute inset-0 bg-black/70 backdrop-blur-xs z-[60] hidden flex flex-col justify-center items-center p-4">
             <div id="chat-partner-info-card" class="bg-white rounded-3xl p-5 w-full max-w-sm space-y-3 shadow-2xl border-4 border-[#FF7900]"></div>
         </div>
@@ -568,6 +538,40 @@
         </div>
 
     </div>
+
+    <div id="modal-fullscreen-map" class="fixed inset-0 bg-[#171717] hidden flex flex-col" style="z-index: 9990;">
+        <div class="bg-[#171717] text-white px-4 py-3 flex items-center justify-between border-b-2 border-[#FF7900] gap-2">
+            <button type="button" onclick="closeFullscreenMap()" class="px-3 py-1.5 bg-[#FF7900] text-white rounded-xl text-xs font-black cursor-pointer shrink-0">
+                <i class="fa-solid fa-compress mr-1"></i> Tutup Full Layar
+            </button>
+            <span id="fs-map-title" class="text-xs font-black text-[#FF9800] truncate">Peta Lokasi Full Layar</span>
+            <button type="button" onclick="toggleMapLayerMode()" class="px-2.5 py-1.5 bg-[#292929] text-[#FF9800] rounded-xl text-xs font-extrabold cursor-pointer shrink-0">
+                <i class="fa-solid fa-layer-group"></i> <span class="map-layer-label">Satelit</span>
+            </button>
+        </div>
+        <div id="fullscreen-map-canvas" class="flex-1 w-full" style="z-index: 10; position: relative;"></div>
+        <div class="bg-white p-3 border-t-2 border-[#FF7900] space-y-2 text-xs">
+            <div class="flex gap-1.5 flex-wrap items-center justify-between">
+                <div class="flex gap-1.5 flex-wrap">
+                    <button type="button" id="fs-btn-pickup" onclick="setRouteStepMode('pickup', 'fs-map')" class="px-2.5 py-1 rounded-xl bg-[#171717] text-[#FF9800] text-[10px] font-black cursor-pointer">Titik Jemput</button>
+                    <button type="button" id="fs-btn-dest" onclick="setRouteStepMode('dest', 'fs-map')" class="px-2.5 py-1 rounded-xl bg-white text-[#171717] border border-neutral-300 text-[10px] font-bold cursor-pointer">Titik Tujuan</button>
+                    <button type="button" onclick="triggerLiveGPSToPickup('fs-map')" class="px-2.5 py-1 bg-[#FF7900] text-white rounded-xl text-[10px] font-black cursor-pointer">
+                        <i class="fa-solid fa-crosshairs"></i> GPS Lokasi Terkini
+                    </button>
+                </div>
+                <button type="button" onclick="openFullGoogleMapsForCoords(destLatLng[0], destLatLng[1], '')" class="px-2.5 py-1 bg-[#171717] text-white rounded-xl text-[10px] font-black cursor-pointer">
+                    <i class="fa-solid fa-diamond-turn-right text-[#FF9800]"></i> Google Maps
+                </button>
+            </div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span id="fs-map-info" class="font-bold text-[#171717] truncate">Klik peta untuk memilih titik jemput / tujuan</span>
+                <button type="button" onclick="closeFullscreenMap()" class="px-3 py-1.5 bg-[#171717] text-[#FF9800] rounded-xl text-[11px] font-black cursor-pointer">
+                    Simpan &amp; Kembali
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
    <script>
@@ -636,28 +640,36 @@
         let savedOjekRouteDraft = { fromText: '', toText: '', pickupLatLng: null, destLatLng: null };
         let menuManageSearchQuery = '';
 
+        function normalizeLatLngPair(pair, fallback = [-7.1234, 106.8456]) {
+            if (Array.isArray(pair) && pair.length === 2) {
+                const a = Number(pair[0]), b = Number(pair[1]);
+                if (!isNaN(a) && !isNaN(b) && isFinite(a) && isFinite(b)) return [a, b];
+            }
+            return [Number(fallback[0]), Number(fallback[1])];
+        }
+
         function persistOjekRouteDraft() {
             const fromEl = document.getElementById('ojek-from');
             const toEl = document.getElementById('ojek-to');
-            if (fromEl && fromEl.value.trim()) savedOjekRouteDraft.fromText = fromEl.value.trim();
-            if (toEl && toEl.value.trim()) savedOjekRouteDraft.toText = toEl.value.trim();
-            if (Array.isArray(userCurrentLatLng) && userCurrentLatLng.length === 2) savedOjekRouteDraft.pickupLatLng = [Number(userCurrentLatLng[0]), Number(userCurrentLatLng[1])];
-            if (Array.isArray(destLatLng) && destLatLng.length === 2) savedOjekRouteDraft.destLatLng = [Number(destLatLng[0]), Number(destLatLng[1])];
+            const fromVal = (fromEl?.innerText || fromEl?.value || '').trim();
+            const toVal = (toEl?.innerText || toEl?.value || '').trim();
+            if (fromVal) savedOjekRouteDraft.fromText = fromVal;
+            if (toVal) savedOjekRouteDraft.toText = toVal;
+            userCurrentLatLng = normalizeLatLngPair(userCurrentLatLng, [-7.1234, 106.8456]);
+            destLatLng = normalizeLatLngPair(destLatLng, [-7.1285, 106.8510]);
+            savedOjekRouteDraft.pickupLatLng = [...userCurrentLatLng];
+            savedOjekRouteDraft.destLatLng = [...destLatLng];
         }
 
         function restoreOjekRouteDraftToInputs() {
-            if (Array.isArray(savedOjekRouteDraft.pickupLatLng) && savedOjekRouteDraft.pickupLatLng.length === 2) {
-                userCurrentLatLng = [...savedOjekRouteDraft.pickupLatLng];
-                if (routeSelectionState.pickupMarker) routeSelectionState.pickupMarker.setLatLng(userCurrentLatLng);
-            }
-            if (Array.isArray(savedOjekRouteDraft.destLatLng) && savedOjekRouteDraft.destLatLng.length === 2) {
-                destLatLng = [...savedOjekRouteDraft.destLatLng];
-                if (routeSelectionState.destMarker) routeSelectionState.destMarker.setLatLng(destLatLng);
-            }
+            userCurrentLatLng = normalizeLatLngPair(savedOjekRouteDraft.pickupLatLng || userCurrentLatLng, [-7.1234, 106.8456]);
+            destLatLng = normalizeLatLngPair(savedOjekRouteDraft.destLatLng || destLatLng, [-7.1285, 106.8510]);
+            if (routeSelectionState.pickupMarker) routeSelectionState.pickupMarker.setLatLng(userCurrentLatLng);
+            if (routeSelectionState.destMarker) routeSelectionState.destMarker.setLatLng(destLatLng);
             const fromEl = document.getElementById('ojek-from');
             const toEl = document.getElementById('ojek-to');
-            if (fromEl && savedOjekRouteDraft.fromText) fromEl.value = savedOjekRouteDraft.fromText;
-            if (toEl && savedOjekRouteDraft.toText) toEl.value = savedOjekRouteDraft.toText;
+            if (fromEl && savedOjekRouteDraft.fromText) { if (fromEl.tagName === 'INPUT') fromEl.value = savedOjekRouteDraft.fromText; else fromEl.innerText = savedOjekRouteDraft.fromText; }
+            if (toEl && savedOjekRouteDraft.toText) { if (toEl.tagName === 'INPUT') toEl.value = savedOjekRouteDraft.toText; else toEl.innerText = savedOjekRouteDraft.toText; }
             if (typeof updateOjekFareUI === 'function') updateOjekFareUI();
         }
 
@@ -665,6 +677,8 @@
 
         function openFullscreenMap(context = 'ojek') {
             if (context === 'ojek') persistOjekRouteDraft();
+            userCurrentLatLng = normalizeLatLngPair(userCurrentLatLng, [-7.1234, 106.8456]);
+            destLatLng = normalizeLatLngPair(destLatLng, [-7.1285, 106.8510]);
             fsReturnContext = context;
             const modal = document.getElementById('modal-fullscreen-map');
             const titleEl = document.getElementById('fs-map-title');
@@ -675,7 +689,9 @@
             pushAppNavigationState('fullscreen-map');
             modal.classList.remove('hidden');
 
-            setTimeout(() => {
+            const buildFsMap = () => {
+                const canvasEl = document.getElementById('fullscreen-map-canvas');
+                if (!canvasEl || typeof L === 'undefined') return;
                 if (fsMapInstance) { fsMapInstance.remove(); fsMapInstance = null; }
                 fsMapInstance = L.map('fullscreen-map-canvas', { zoomControl: true, minZoom: 5, maxZoom: 19 }).setView(userCurrentLatLng, 16);
                 getBaseTileLayerForMode().addTo(fsMapInstance);
@@ -692,6 +708,9 @@
                 routeSelectionState.destLabelId = context === 'checkout' ? 'cart-dest-label' : 'ojek-to';
                 refreshRouteModePanel('fs-map');
 
+                const infoEl = document.getElementById('fs-map-info');
+                if (infoEl) infoEl.textContent = `Jemput: ${userCurrentLatLng[0]}, ${userCurrentLatLng[1]} → Tujuan: ${destLatLng[0]}, ${destLatLng[1]}`;
+
                 fsMapInstance.on('click', (e) => {
                     if (routeSelectionState.stepMode === 'pickup') {
                         applyCoordinateToRole('pickup', e.latlng.lat, e.latlng.lng);
@@ -700,14 +719,21 @@
                         applyCoordinateToRole('dest', e.latlng.lat, e.latlng.lng);
                         showToast('Titik tujuan tersimpan!', 'success');
                     }
-                    const infoEl = document.getElementById('fs-map-info');
                     if (infoEl) infoEl.textContent = `Jemput: ${userCurrentLatLng[0]}, ${userCurrentLatLng[1]} → Tujuan: ${destLatLng[0]}, ${destLatLng[1]}`;
                 });
 
-                pMarker.on('dragend', () => applyCoordinateToRole('pickup', pMarker.getLatLng().lat, pMarker.getLatLng().lng));
-                dMarker.on('dragend', () => applyCoordinateToRole('dest', dMarker.getLatLng().lat, dMarker.getLatLng().lng));
-                fsMapInstance.invalidateSize();
-            }, 200);
+                pMarker.on('dragend', () => {
+                    applyCoordinateToRole('pickup', pMarker.getLatLng().lat, pMarker.getLatLng().lng);
+                    if (infoEl) infoEl.textContent = `Jemput: ${userCurrentLatLng[0]}, ${userCurrentLatLng[1]} → Tujuan: ${destLatLng[0]}, ${destLatLng[1]}`;
+                });
+                dMarker.on('dragend', () => {
+                    applyCoordinateToRole('dest', dMarker.getLatLng().lat, dMarker.getLatLng().lng);
+                    if (infoEl) infoEl.textContent = `Jemput: ${userCurrentLatLng[0]}, ${userCurrentLatLng[1]} → Tujuan: ${destLatLng[0]}, ${destLatLng[1]}`;
+                });
+                setTimeout(() => { try { fsMapInstance?.invalidateSize(); } catch (e) {} }, 120);
+            };
+
+            requestAnimationFrame(() => setTimeout(buildFsMap, 60));
         }
 
         function closeFullscreenMap() {
@@ -2348,12 +2374,15 @@
         }
 
         function renderCustomerOjek(container) {
+            userCurrentLatLng = normalizeLatLngPair(userCurrentLatLng, [-7.1234, 106.8456]);
+            destLatLng = normalizeLatLngPair(destLatLng, [-7.1285, 106.8510]);
             const availableDrivers = getAvailableOnlineDriversSorted(userCurrentLatLng[0], userCurrentLatLng[1]), filteredDrivers = availableDrivers.filter(d => d.name.toLowerCase().includes(searchQuery.toLowerCase()) || d.vehicle.toLowerCase().includes(searchQuery.toLowerCase()));
             const distanceKm = calculateDistance(userCurrentLatLng[0], userCurrentLatLng[1], destLatLng[0], destLatLng[1]), estFare = calculateShippingCost(distanceKm, 'ojek');
             const confirmedDrv = confirmedOrderDriverId ? availableDrivers.find(x => Number(x.id) === Number(confirmedOrderDriverId)) : null;
             const pickupSummary = savedOjekRouteDraft.fromText || `${userCurrentLatLng[0]}, ${userCurrentLatLng[1]}`;
             const destSummary = savedOjekRouteDraft.toText || `${destLatLng[0]}, ${destLatLng[1]}`;
-            container.innerHTML = `<div class="p-4 space-y-4 pb-28 bg-white min-h-full"><h2 class="font-extrabold text-base text-[#171717]">Pesan Ojek Online & Kurir</h2><div class="bg-white p-3 rounded-2xl border-2 border-neutral-200 flex items-center gap-2"><i class="fa-solid fa-search text-[#FF7900] pl-2"></i><input type="text" id="search-driver-input" value="${searchQuery}" oninput="searchQuery=this.value;persistOjekRouteDraft();renderCustomerOjek(document.getElementById('main-content'), false);setTimeout(restoreOjekRouteDraftToInputs,80)" placeholder="Cari nama ojek / driver terdekat..." class="w-full text-xs font-semibold focus:outline-none bg-transparent"></div><div class="bg-white p-4 rounded-3xl border-2 border-neutral-200 space-y-3"><div class="flex justify-between items-center gap-1 flex-wrap"><span class="text-[11px] font-extrabold text-[#171717] uppercase"><i class="fa-solid fa-route text-[#FF7900] mr-1"></i> Peta Rute</span><div class="flex gap-1.5 flex-wrap"><button type="button" onclick="openFullscreenMap('ojek')" class="px-2.5 py-1 bg-[#FF7900] text-white rounded-xl text-[10px] font-extrabold cursor-pointer"><i class="fa-solid fa-expand"></i> Full Layar</button><button onclick="openFullGoogleMapsForCoords(destLatLng[0], destLatLng[1], '')" class="px-2.5 py-1 bg-[#171717] text-white rounded-xl text-[10px] font-extrabold cursor-pointer"><i class="fa-solid fa-diamond-turn-right text-[#FF9800]"></i> Google Maps</button></div></div><div id="ojek-map" class="map-container shadow-inner border-2 border-neutral-200" style="height: 220px;"></div><div class="bg-[#F3F3F3] p-2.5 rounded-2xl border border-neutral-200 text-[10px] space-y-1"><p class="font-bold text-[#171717] truncate">Jemput: <span id="ojek-from" class="font-semibold">${pickupSummary}</span></p><p class="font-bold text-[#FF7900] truncate">Tujuan: <span id="ojek-to" class="text-[#171717] font-semibold">${destSummary}</span></p></div><div class="bg-[#F3F3F3] p-3 rounded-2xl flex justify-between items-center border border-neutral-200"><span class="text-[11px] text-[#171717] font-bold" id="ojek-dist-label">Jarak ${distanceKm} km • Estimasi Tarif:</span><span class="text-sm font-black text-[#FF7900]" id="ojek-fare-label">Rp ${estFare.toLocaleString()}</span></div><div class="bg-[#F3F3F3] p-2.5 rounded-2xl border border-[#FF7900] text-[11px] font-bold text-[#171717] flex items-center justify-between gap-2 flex-wrap"><span>Driver Terpilih: <b>${confirmedDrv ? confirmedDrv.name : 'Belum dipilih'}</b></span><div class="flex gap-1.5"><button type="button" onclick="autoPickNearestDriver('ojek')" class="px-2.5 py-1.5 bg-[#FF7900] text-white rounded-xl text-[10px] font-black cursor-pointer">TERDEKAT</button><button type="button" onclick="confirmDraftDriverSelection('ojek')" class="px-3 py-1.5 bg-[#171717] text-[#FF9800] rounded-xl text-[10px] font-black cursor-pointer">KONFIRMASI DRIVER</button></div></div><button onclick="submitOjekOrder()" class="w-full py-3.5 bg-[#FF7900] hover:bg-[#FF9800] text-white font-black rounded-2xl shadow-md text-xs cursor-pointer border-b-2 border-[#171717]">Simpan &amp; Lanjutkan Pesan Ojek</button></div><div class="space-y-2.5"><div class="flex justify-between items-center"><h3 class="font-extrabold text-xs text-[#171717] uppercase">Daftar Driver Aktif & Tersedia</h3><button type="button" onclick="refreshActiveDriversList('ojek')" class="px-2.5 py-1 bg-[#F3F3F3] text-[#171717] rounded-xl text-[10px] font-extrabold cursor-pointer"><i class="fa-solid fa-rotate"></i> Refresh</button></div><div class="space-y-2.5">${filteredDrivers.length > 0 ? filteredDrivers.map((d, index) => { const isDraft = Number(draftSelectedDriverId) === Number(d.id), isConfirmed = Number(confirmedOrderDriverId) === Number(d.id); const avatarSrc = d.photo || './olengorange2.png'; return `<div class="bg-white p-3.5 rounded-2xl border-2 flex items-center justify-between gap-2 ${isDraft || isConfirmed ? 'border-[#FF7900] bg-[#F3F3F3]' : 'border-neutral-200'}"><div class="flex items-center space-x-3 min-w-0 flex-1"><img src="${avatarSrc}" class="w-12 h-12 rounded-2xl object-cover border shrink-0" alt="Driver"><div class="min-w-0"><h4 class="font-bold text-xs text-[#171717] truncate">${d.name} <span class="text-[9px] bg-[#171717] text-[#FF9800] px-1.5 py-0.5 rounded font-extrabold ml-1">Online • Available</span></h4>${index === 0 ? '<span class="bg-[#FF7900] text-white px-2 py-0.5 rounded text-[9px] font-black inline-block my-0.5">Terdekat</span>' : ''}<p class="text-[10px] text-neutral-600 truncate">${d.vehicle} ${d.plate ? `• <b>${d.plate}</b>` : ''} • <i class="fa-solid fa-star text-[#FF7900]"></i> <b>${d.rating || 5.0}</b></p><p class="text-[10px] text-neutral-700 font-bold mt-0.5 truncate"><i class="fa-solid fa-location-dot text-[#FF7900]"></i> Jarak GPS: ${d.distance} km (${d.location})</p></div></div><div class="flex flex-col gap-1 shrink-0"><button type="button" onclick="toggleDraftDriverSelection(${d.id}, 'ojek')" class="px-2.5 py-1.5 rounded-xl text-[10px] font-black cursor-pointer ${isDraft ? 'bg-rose-600 text-white' : 'bg-[#FF7900] text-white'}">${isDraft ? 'BATAL PILIH' : 'PILIH'}</button><a href="https://wa.me/${ADMIN_MAIN_WA}?text=${encodeURIComponent('Halo Admin OLENG GO (' + ADMIN_MAIN_WA + '), saya pesan ojek bersama ' + d.name + '.')}" target="_blank" class="px-2.5 py-1 bg-[#171717] text-white rounded-xl text-[10px] font-bold text-center"><i class="fa-brands fa-whatsapp text-[#FF9800]"></i> WA Utama</a><button type="button" onclick="startPersonalChat('${d.name}')" class="px-2.5 py-1 bg-[#292929] text-white rounded-xl text-[10px] font-bold cursor-pointer"><i class="fa-solid fa-comments"></i> Chat</button></div></div>`; }).join('') : '<p class="text-center text-xs text-rose-700 font-bold bg-rose-50 border border-rose-200 p-4 rounded-2xl">Driver aktif yang tersedia belum ada saat ini.</p>'}</div></div>${getSimaduBrandFooterHTML()}</div>`;
+            container.innerHTML = `<div class="p-4 space-y-4 pb-28 bg-white min-h-full"><h2 class="font-extrabold text-base text-[#171717]">Pesan Ojek Online & Kurir</h2><div class="bg-white p-3 rounded-2xl border-2 border-neutral-200 flex items-center gap-2"><i class="fa-solid fa-search text-[#FF7900] pl-2"></i><input type="text" id="search-driver-input" value="${searchQuery}" oninput="searchQuery=this.value;persistOjekRouteDraft();renderCustomerOjek(document.getElementById('main-content'), false);setTimeout(restoreOjekRouteDraftToInputs,80)" placeholder="Cari nama ojek / driver terdekat..." class="w-full text-xs font-semibold focus:outline-none bg-transparent"></div><div class="bg-white p-4 rounded-3xl border-2 border-neutral-200 space-y-3"><div class="flex justify-between items-center gap-1 flex-wrap relative z-30"><span class="text-[11px] font-extrabold text-[#171717] uppercase"><i class="fa-solid fa-route text-[#FF7900] mr-1"></i> Peta Rute</span><div class="flex gap-1.5 flex-wrap"><button type="button" id="btn-ojek-fullscreen-map" onclick="openFullscreenMap('ojek')" class="px-2.5 py-1 bg-[#FF7900] hover:bg-[#FF9800] text-white rounded-xl text-[10px] font-extrabold cursor-pointer relative z-30"><i class="fa-solid fa-expand"></i> Full Layar</button><button type="button" onclick="openFullGoogleMapsForCoords(destLatLng[0], destLatLng[1], '')" class="px-2.5 py-1 bg-[#171717] text-white rounded-xl text-[10px] font-extrabold cursor-pointer relative z-30"><i class="fa-solid fa-diamond-turn-right text-[#FF9800]"></i> Google Maps</button></div></div><div id="ojek-map" class="map-container shadow-inner border-2 border-neutral-200" style="height: 220px;"></div><div class="bg-[#F3F3F3] p-2.5 rounded-2xl border border-neutral-200 text-[10px] space-y-1"><p class="font-bold text-[#171717] truncate">Jemput: <span id="ojek-from" class="font-semibold">${pickupSummary}</span></p><p class="font-bold text-[#FF7900] truncate">Tujuan: <span id="ojek-to" class="text-[#171717] font-semibold">${destSummary}</span></p></div><div class="bg-[#F3F3F3] p-3 rounded-2xl flex justify-between items-center border border-neutral-200"><span class="text-[11px] text-[#171717] font-bold" id="ojek-dist-label">Jarak ${distanceKm} km • Estimasi Tarif:</span><span class="text-sm font-black text-[#FF7900]" id="ojek-fare-label">Rp ${estFare.toLocaleString()}</span></div><div class="bg-[#F3F3F3] p-2.5 rounded-2xl border border-[#FF7900] text-[11px] font-bold text-[#171717] flex items-center justify-between gap-2 flex-wrap"><span>Driver Terpilih: <b>${confirmedDrv ? confirmedDrv.name : 'Belum dipilih'}</b></span><div class="flex gap-1.5"><button type="button" onclick="autoPickNearestDriver('ojek')" class="px-2.5 py-1.5 bg-[#FF7900] text-white rounded-xl text-[10px] font-black cursor-pointer">TERDEKAT</button><button type="button" onclick="confirmDraftDriverSelection('ojek')" class="px-3 py-1.5 bg-[#171717] text-[#FF9800] rounded-xl text-[10px] font-black cursor-pointer">KONFIRMASI DRIVER</button></div></div><button onclick="submitOjekOrder()" class="w-full py-3.5 bg-[#FF7900] hover:bg-[#FF9800] text-white font-black rounded-2xl shadow-md text-xs cursor-pointer border-b-2 border-[#171717]">Simpan &amp; Lanjutkan Pesan Ojek</button></div><div class="space-y-2.5"><div class="flex justify-between items-center"><h3 class="font-extrabold text-xs text-[#171717] uppercase">Daftar Driver Aktif & Tersedia</h3><button type="button" onclick="refreshActiveDriversList('ojek')" class="px-2.5 py-1 bg-[#F3F3F3] text-[#171717] rounded-xl text-[10px] font-extrabold cursor-pointer"><i class="fa-solid fa-rotate"></i> Refresh</button></div><div class="space-y-2.5">${filteredDrivers.length > 0 ? filteredDrivers.map((d, index) => { const isDraft = Number(draftSelectedDriverId) === Number(d.id), isConfirmed = Number(confirmedOrderDriverId) === Number(d.id); const avatarSrc = d.photo || './olengorange2.png'; return `<div class="bg-white p-3.5 rounded-2xl border-2 flex items-center justify-between gap-2 ${isDraft || isConfirmed ? 'border-[#FF7900] bg-[#F3F3F3]' : 'border-neutral-200'}"><div class="flex items-center space-x-3 min-w-0 flex-1"><img src="${avatarSrc}" class="w-12 h-12 rounded-2xl object-cover border shrink-0" alt="Driver"><div class="min-w-0"><h4 class="font-bold text-xs text-[#171717] truncate">${d.name} <span class="text-[9px] bg-[#171717] text-[#FF9800] px-1.5 py-0.5 rounded font-extrabold ml-1">Online • Available</span></h4>${index === 0 ? '<span class="bg-[#FF7900] text-white px-2 py-0.5 rounded text-[9px] font-black inline-block my-0.5">Terdekat</span>' : ''}<p class="text-[10px] text-neutral-600 truncate">${d.vehicle} ${d.plate ? `• <b>${d.plate}</b>` : ''} • <i class="fa-solid fa-star text-[#FF7900]"></i> <b>${d.rating || 5.0}</b></p><p class="text-[10px] text-neutral-700 font-bold mt-0.5 truncate"><i class="fa-solid fa-location-dot text-[#FF7900]"></i> Jarak GPS: ${d.distance} km (${d.location})</p></div></div><div class="flex flex-col gap-1 shrink-0"><button type="button" onclick="toggleDraftDriverSelection(${d.id}, 'ojek')" class="px-2.5 py-1.5 rounded-xl text-[10px] font-black cursor-pointer ${isDraft ? 'bg-rose-600 text-white' : 'bg-[#FF7900] text-white'}">${isDraft ? 'BATAL PILIH' : 'PILIH'}</button><a href="https://wa.me/${ADMIN_MAIN_WA}?text=${encodeURIComponent('Halo Admin OLENG GO (' + ADMIN_MAIN_WA + '), saya pesan ojek bersama ' + d.name + '.')}" target="_blank" class="px-2.5 py-1 bg-[#171717] text-white rounded-xl text-[10px] font-bold text-center"><i class="fa-brands fa-whatsapp text-[#FF9800]"></i> WA Utama</a><button type="button" onclick="startPersonalChat('${d.name}')" class="px-2.5 py-1 bg-[#292929] text-white rounded-xl text-[10px] font-bold cursor-pointer"><i class="fa-solid fa-comments"></i> Chat</button></div></div>`; }).join('') : '<p class="text-center text-xs text-rose-700 font-bold bg-rose-50 border border-rose-200 p-4 rounded-2xl">Driver aktif yang tersedia belum ada saat ini.</p>'}</div></div>${getSimaduBrandFooterHTML()}</div>`;
+            document.getElementById('btn-ojek-fullscreen-map')?.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); openFullscreenMap('ojek'); });
             setTimeout(() => { initInteractiveRouteMap('ojek-map', 'ojek-from', 'ojek-to', true, 'ojek'); applyMaximQuickOjekDefaults(); }, 250);
         }
 
@@ -2889,6 +2918,8 @@
 
         function initInteractiveRouteMap(mapId, pickupInputId, destInputId, isOjek = false) {
             const mapEl = document.getElementById(mapId); if (!mapEl) return;
+            userCurrentLatLng = normalizeLatLngPair(userCurrentLatLng, [-7.1234, 106.8456]);
+            destLatLng = normalizeLatLngPair(destLatLng, [-7.1285, 106.8510]);
             const map = L.map(mapId, { zoomControl: true, minZoom: 5, maxZoom: 19 }).setView(userCurrentLatLng, 15);
             getBaseTileLayerForMode().addTo(map);
             attachMapOverlayControls(mapId, mapId, false);
