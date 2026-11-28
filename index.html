@@ -60,24 +60,24 @@
         .auth-panel-slide-right { animation: panelSlideIn 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
         .auth-panel-slide-left { animation: panelSlideBack 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
 
-        #og-konsumen-revamp {
+        #og-unified-dashboard {
             display: none;
             width: 100%;
             background: #FFFFFF;
             color: #171717;
-            padding: 12px 14px 88px;
+            padding: 12px 14px 86px;
             box-sizing: border-box;
         }
-        body.og-konsumen-active #og-konsumen-revamp {
+        body.og-unified-active #og-unified-dashboard {
             display: block;
         }
-        body.og-konsumen-active #main-content > :not(#og-konsumen-revamp) {
+        body.og-unified-active #main-content > :not(#og-unified-dashboard) {
             display: none !important;
         }
-        body.og-konsumen-active #bottom-nav {
+        body.og-unified-active #bottom-nav {
             display: none !important;
         }
-        .og-k-acc-card {
+        .og-u-global-card {
             background: #FFFFFF;
             border: 2px solid #E5E7EB;
             border-radius: 20px;
@@ -88,15 +88,7 @@
             gap: 8px;
             box-shadow: 0 4px 12px rgba(23, 23, 23, 0.05);
         }
-        .og-k-user-box {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-width: 0;
-            flex: 1;
-            cursor: pointer;
-        }
-        .og-k-avatar {
+        .og-u-avatar {
             width: 44px;
             height: 44px;
             border-radius: 9999px;
@@ -105,16 +97,16 @@
             background: #F3F3F3;
             flex-shrink: 0;
         }
-        .og-k-actions {
+        .og-u-actions {
             display: flex;
             align-items: center;
             gap: 5px;
             flex-shrink: 0;
         }
-        .og-k-icon-btn {
+        .og-u-icon-btn {
             position: relative;
-            width: 36px;
-            height: 36px;
+            width: 35px;
+            height: 35px;
             border-radius: 12px;
             border: 1.5px solid #E5E7EB;
             background: #FFFFFF;
@@ -125,19 +117,16 @@
             font-size: 13px;
             cursor: pointer;
         }
-        .og-k-icon-btn:hover {
+        .og-u-icon-btn:hover {
             border-color: #FF7900;
             color: #FF7900;
         }
-        .og-k-icon-btn.auth-btn {
+        .og-u-icon-btn.logout-btn {
             background: #FF7900;
             border-color: #FF7900;
             color: #FFFFFF;
         }
-        .og-k-icon-btn.auth-btn:hover {
-            background: #FF9800;
-        }
-        .og-k-badge {
+        .og-u-badge {
             position: absolute;
             top: -5px;
             right: -5px;
@@ -153,7 +142,7 @@
             align-items: center;
             justify-content: center;
         }
-        .og-k-search-wrap {
+        .og-u-search {
             margin-top: 12px;
             background: #F3F3F3;
             border: 2px solid #E5E7EB;
@@ -163,11 +152,11 @@
             align-items: center;
             gap: 8px;
         }
-        .og-k-search-wrap:focus-within {
+        .og-u-search:focus-within {
             border-color: #FF7900;
             background: #FFFFFF;
         }
-        .og-k-banner-box {
+        .og-u-banner {
             margin-top: 12px;
             border-radius: 20px;
             overflow: hidden;
@@ -175,18 +164,24 @@
             background: #171717;
             box-shadow: 0 6px 16px rgba(23, 23, 23, 0.08);
         }
-        .og-k-grid-2x2 {
+        .og-u-grid-2x2 {
             margin-top: 14px;
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 12px;
         }
-        .og-k-service-box {
-            height: 116px;
+        .og-u-grid-admin {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .og-u-tile {
+            min-height: 112px;
             background: #FFFFFF;
             border: 2px solid #E5E7EB;
             border-radius: 20px;
-            padding: 12px;
+            padding: 12px 10px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -196,32 +191,31 @@
             box-shadow: 0 4px 12px rgba(23, 23, 23, 0.04);
             transition: border-color 0.15s ease, transform 0.12s ease;
         }
-        .og-k-service-box:hover {
+        .og-u-tile:hover {
             border-color: #FF7900;
         }
-        .og-k-service-box:active {
+        .og-u-tile:active {
             transform: scale(0.98);
         }
-        .og-k-service-icon {
-            width: 48px;
-            height: 48px;
+        .og-u-tile-icon {
+            width: 46px;
+            height: 46px;
             border-radius: 16px;
             background: #FF7900;
             color: #FFFFFF;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
+            font-size: 19px;
             flex-shrink: 0;
         }
-        .og-k-service-label {
-            font-size: 12px;
+        .og-u-tile-label {
+            font-size: 11px;
             font-weight: 900;
             color: #171717;
             text-align: center;
-            letter-spacing: 0.02em;
         }
-        .og-k-section-card {
+        .og-u-card {
             margin-top: 14px;
             background: #FFFFFF;
             border: 2px solid #E5E7EB;
@@ -229,19 +223,19 @@
             padding: 12px;
             box-shadow: 0 3px 10px rgba(23, 23, 23, 0.03);
         }
-        .og-k-section-head {
+        .og-u-card-head {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
             margin-bottom: 8px;
         }
-        .og-k-section-title {
+        .og-u-card-title {
             font-size: 13px;
             font-weight: 900;
             color: #171717;
         }
-        .og-k-link-btn {
+        .og-u-link {
             background: transparent;
             border: none;
             color: #FF7900;
@@ -250,7 +244,7 @@
             cursor: pointer;
             padding: 2px 4px;
         }
-        .og-k-bottom-nav {
+        .og-u-bnav {
             position: fixed;
             left: 50%;
             transform: translateX(-50%);
@@ -266,12 +260,12 @@
             z-index: 45;
             box-shadow: 0 -4px 16px rgba(23, 23, 23, 0.08);
         }
-        .og-k-nav-divider {
+        .og-u-bnav-div {
             width: 1px;
             height: 30px;
             background: #E5E7EB;
         }
-        .og-k-nav-btn {
+        .og-u-bnav-btn {
             height: 100%;
             border: none;
             background: transparent;
@@ -285,10 +279,10 @@
             font-weight: 800;
             cursor: pointer;
         }
-        .og-k-nav-btn.is-active {
+        .og-u-bnav-btn.is-active {
             color: #FF7900;
         }
-        .og-k-menu-sheet {
+        .og-u-sheet {
             position: fixed;
             inset: 0;
             background: rgba(23, 23, 23, 0.65);
@@ -297,10 +291,10 @@
             flex-direction: column;
             justify-content: flex-end;
         }
-        .og-k-menu-sheet.is-open {
+        .og-u-sheet.is-open {
             display: flex;
         }
-        .og-k-menu-panel {
+        .og-u-sheet-panel {
             width: 100%;
             max-width: 448px;
             margin: 0 auto;
@@ -312,7 +306,7 @@
             padding: 16px;
             box-sizing: border-box;
         }
-        .og-k-menu-row {
+        .og-u-menu-item {
             width: 100%;
             display: flex;
             align-items: center;
@@ -326,7 +320,7 @@
             text-align: left;
             cursor: pointer;
         }
-        .og-k-menu-row:hover {
+        .og-u-menu-item:hover {
             border-color: #FF7900;
             background: #F3F3F3;
         }
@@ -1074,7 +1068,7 @@
         }
 
         function handleHardwareBackAction() {
-            if (document.getElementById('og-konsumen-menu-sheet')?.classList.contains('is-open')) { closeKonsumenMenuSheet(); return; }
+            if (document.getElementById('og-unified-menu-sheet')?.classList.contains('is-open')) { closeUnifiedMenuSheet(); return; }
             if (!document.getElementById('modal-digital-receipt')?.classList.contains('hidden')) { document.getElementById('modal-digital-receipt').classList.add('hidden'); return; }
             if (!document.getElementById('modal-exit-olenggo')?.classList.contains('hidden')) { cancelExitOlenggoModal(); return; }
             if (!document.getElementById('modal-fullscreen-map')?.classList.contains('hidden')) { closeFullscreenMap(); return; }
@@ -1392,7 +1386,7 @@
             await syncAllToSupabase();
             await flushOfflineSyncQueue();
             await updateSupabaseBadgeUI(showNotify);
-            if (isKonsumenActiveView() && typeof syncKonsumenRevampUI === 'function') syncKonsumenRevampUI();
+            if (typeof syncUnifiedDashboardUI === 'function') syncUnifiedDashboardUI();
         }
 
         function subscribeRealtimeUpdates() {
@@ -1771,10 +1765,10 @@
             const nCount = getUnreadNotifCount(), cCount = getUnreadChatCount();
             if (notifBadge) { notifBadge.textContent = String(nCount); notifBadge.classList.toggle('hidden', nCount <= 0); }
             if (chatBadge) { chatBadge.textContent = String(cCount); chatBadge.classList.toggle('hidden', cCount <= 0); }
-            const kNotifBadge = document.getElementById('og-k-notif-badge');
-            const kChatBadge = document.getElementById('og-k-chat-badge');
-            if (kNotifBadge) { kNotifBadge.textContent = String(nCount); kNotifBadge.classList.toggle('hidden', nCount <= 0); }
-            if (kChatBadge) { kChatBadge.textContent = String(cCount); kChatBadge.classList.toggle('hidden', cCount <= 0); }
+            const uNotifBadge = document.getElementById('og-u-notif-badge');
+            const uChatBadge = document.getElementById('og-u-chat-badge');
+            if (uNotifBadge) { uNotifBadge.textContent = String(nCount); uNotifBadge.classList.toggle('hidden', nCount <= 0); }
+            if (uChatBadge) { uChatBadge.textContent = String(cCount); uChatBadge.classList.toggle('hidden', cCount <= 0); }
         }
 
         function checkAndTriggerIncomingChatPopup(msg) {
@@ -1923,7 +1917,7 @@
                 if (newlyArrivedOrders.length > 0) { const latestO = newlyArrivedOrders[0]; notifyBackgroundOnce('order-' + latestO.id, `Order Masuk ${latestO.id}`, `${latestO.items} • Tujuan: ${latestO.dest || ''}`); playAlarmRingtone(); triggerIncomingOrderPopupForOrder(latestO, true); }
                 else { checkAndShowIncomingOrderPopup(false); }
                 updateHomeHeaderBadgesOnly();
-                if (isKonsumenActiveView() && typeof syncKonsumenRevampUI === 'function' && !isUserCurrentlyTypingOrEditing()) syncKonsumenRevampUI();
+                if (typeof syncUnifiedDashboardUI === 'function' && !isUserCurrentlyTypingOrEditing()) syncUnifiedDashboardUI();
 
                 if (isUserCurrentlyTypingOrEditing() || (activeMapScreen && !forceRefreshUI)) return;
                 const chatViewVisible = document.getElementById('view-chat') && !document.getElementById('view-chat').classList.contains('hidden');
@@ -1943,7 +1937,7 @@
             localStorage.setItem('oleng_global_banner', db.mainBanner);
             localStorage.setItem('oleng_go_db', JSON.stringify(db));
             if (successMessage) showToast(`Berhasil! ${successMessage}`, 'success');
-            if (isKonsumenActiveView() && typeof syncKonsumenRevampUI === 'function') syncKonsumenRevampUI();
+            if (typeof syncUnifiedDashboardUI === 'function') syncUnifiedDashboardUI();
             if (shouldSyncRemote) { if (!navigator.onLine) enqueueOfflineSync('save_db'); syncAllToSupabase(); }
         }
 
@@ -2244,7 +2238,7 @@
             const departingUser = currentUser ? { ...currentUser } : null;
             resetDriverSelectionDraft(); currentUser = null; adminViewMode = null; tabNavigationHistory = ['home'];
             for (const k of ['oleng_user_session', 'oleng_last_tab', 'oleng_admin_view_mode']) localStorage.removeItem(k);
-            document.body.classList.remove('og-konsumen-active');
+            document.body.classList.remove('og-unified-active');
             document.getElementById('view-dashboard')?.classList.add('hidden'); document.getElementById('view-auth')?.classList.remove('hidden');
             switchAuthTab('login'); if (departingUser) await recordAccountAuthEventToSupabase('LOGOUT', departingUser); updateSupabaseBadgeUI(false);
         }
@@ -2281,10 +2275,10 @@
             else nav.innerHTML = `<button onclick="renderDashboardContent('food')" class="flex flex-col items-center py-1 px-2 text-[#171717] hover:text-[#FF7900] cursor-pointer"><i class="fa-solid fa-utensils text-base"></i><span class="text-[9px] mt-1 font-extrabold">Pesanan</span></button><button onclick="renderDashboardContent('history')" class="flex flex-col items-center py-1 px-2 text-[#171717] hover:text-[#FF7900] cursor-pointer"><i class="fa-solid fa-receipt text-base"></i><span class="text-[9px] mt-1 font-extrabold">Riwayat</span></button>${homeBtn}<button onclick="renderDashboardContent('ojek')" class="flex flex-col items-center py-1 px-2 text-[#171717] hover:text-[#FF7900] cursor-pointer"><i class="fa-solid fa-motorcycle text-base"></i><span class="text-[9px] mt-1 font-extrabold">Ojek</span></button><button onclick="renderDashboardContent('profile')" class="flex flex-col items-center py-1 px-2 text-[#171717] hover:text-[#FF7900] cursor-pointer"><i class="fa-solid fa-user text-base"></i><span class="text-[9px] mt-1 font-extrabold">Profil</span></button>`;
         }
 
-        function isKonsumenActiveView() {
-            if (!currentUser) return false;
-            const activeRole = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role;
-            return activeRole === 'customer';
+        function getEffectiveDashboardRole() {
+            if (!currentUser) return 'customer';
+            if (currentUser.role === 'admin' && adminViewMode) return adminViewMode;
+            return currentUser.role;
         }
 
         function renderDashboardContent(tab, recordHistory = true) {
@@ -2867,8 +2861,7 @@
         }
 
         function initHomeMap() {
-            const targetMapId = isKonsumenActiveView() ? 'og-konsumen-map' : 'map';
-            const mapEl = document.getElementById(targetMapId) || document.getElementById('map');
+            const mapEl = document.getElementById('og-unified-map') || document.getElementById('map');
             if (!mapEl) return;
             if (mapInstance) mapInstance.remove();
             mapInstance = L.map(mapEl.id, { zoomControl: true, minZoom: 5, maxZoom: 19 }).setView(currentMapCenter || userCurrentLatLng, currentMapZoom);
@@ -3392,7 +3385,7 @@
         })();
     </script>
 
-    <!-- MODUL PENGATURAN SEMUA ROLE & PUSAT PENGATURAN MULTI-ROLE (ADMIN, TOKO, DRIVER, KONSUMEN) -->
+    <!-- MODUL PUSAT PENGATURAN MULTI-ROLE (ADMIN, TOKO, DRIVER, KONSUMEN) -->
     <script id="oleng-all-roles-settings-final">
         (function () {
             const KEY_ADMIN = 'oleng_admin_suite_settings_v1';
@@ -3401,13 +3394,7 @@
             const PREF_MRC = 'oleng_merchant_prefs_v1_';
             const KEY_PP_STORE = 'olenggo_pusat_pengaturan_v2';
 
-            let openAcc = {
-                admin: null,
-                customer: 'profile',
-                driver: 'profile',
-                merchant: 'profile'
-            };
-
+            let openAcc = { admin: null, customer: 'profile', driver: 'profile', merchant: 'profile' };
             let ppState = {
                 search: '',
                 roleFilter: 'all',
@@ -3415,8 +3402,6 @@
                 reportPeriod: 'all',
                 dateFrom: '',
                 dateTo: '',
-                simDistKm: 3.5,
-                simMode: 'ojek',
                 activeSection: { admin: 'profil', merchant: 'profil', driver: 'profil' },
                 auditLogs: [],
                 roleHistory: [],
@@ -3439,9 +3424,7 @@
                 }
             } catch (e) {}
 
-            function savePPState() {
-                localStorage.setItem(KEY_PP_STORE, JSON.stringify(ppState));
-            }
+            function savePPState() { localStorage.setItem(KEY_PP_STORE, JSON.stringify(ppState)); }
 
             function addPPAudit(action, target, detail) {
                 ppState.auditLogs.unshift({
@@ -3471,7 +3454,7 @@
                 savePPState();
             }
 
-            function filterOrdersByReportFilter(orders) {
+            function filterOrdersByReport(orders) {
                 const now = new Date();
                 const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
                 const startWeek = startToday - 6 * 86400000;
@@ -3493,6 +3476,70 @@
                 });
             }
 
+            function getEffRole() {
+                if (typeof currentUser === 'undefined' || !currentUser) return 'customer';
+                if (currentUser.role === 'admin' && typeof adminViewMode !== 'undefined' && adminViewMode) return adminViewMode;
+                return currentUser.role;
+            }
+
+            function isAdminRole() {
+                if (typeof currentUser === 'undefined' || !currentUser) return false;
+                const ph = typeof normalizePhone === 'function' ? normalizePhone(currentUser.phone) : String(currentUser.phone || '').replace(/\D/g, '');
+                return currentUser.role === 'admin' || ph === '085624736602';
+            }
+
+            function getAccSuffix() {
+                const ph = typeof normalizePhone === 'function' ? normalizePhone(currentUser?.phone) : String(currentUser?.phone || '');
+                return ph || String(currentUser?.accountId || currentUser?.name || 'default').toLowerCase();
+            }
+
+            function loadAdminCfg() {
+                let loc = {};
+                try { loc = JSON.parse(localStorage.getItem(KEY_ADMIN) || 'null') || {}; } catch (e) {}
+                const dbc = (typeof db !== 'undefined' && db?.adminSettings) ? db.adminSettings : {};
+                return { alarmOrder: true, alarmChat: true, alarmVolume: 0.8, alarmTone: 'panjang', vibrationEnabled: true, notifActivity: true, waMain: typeof ADMIN_MAIN_WA !== 'undefined' ? ADMIN_MAIN_WA : '6285624736602', waSupport: typeof ADMIN_MAIN_WA !== 'undefined' ? ADMIN_MAIN_WA : '6285624736602', waAdmin: '085624736602', appName: 'OLENG GO', serviceArea: 'Kecamatan Lengkong, Sukabumi', operationalHours: '06:00 - 23:00 WIB', serviceOpen: true, otpEnabled: false, minDeposit: 10000, initialBonusBalance: 20000, maintenanceLogs: [], ...loc, ...dbc };
+            }
+
+            function loadCustCfg() {
+                const base = { email: currentUser?.email || '', notifOrder: true, notifTrip: true, notifChat: true, notifPromo: true, notifSound: true, notifVibrate: true, otpEnabled: false, addresses: [{ id: 'addr-1', label: 'Alamat Utama', detail: currentUser?.address || 'Kecamatan Lengkong, Sukabumi', isPrimary: true, isFavorite: true }] };
+                try { const r = JSON.parse(localStorage.getItem(PREF_CUST + getAccSuffix()) || 'null'); return r && typeof r === 'object' ? { ...base, ...r, addresses: Array.isArray(r.addresses) && r.addresses.length ? r.addresses : base.addresses } : base; } catch (e) { return base; }
+            }
+
+            async function persistConfirmed(okMsg, errMsg) {
+                if (typeof db !== 'undefined') localStorage.setItem('oleng_go_db', JSON.stringify(db));
+                if (typeof currentUser !== 'undefined' && currentUser) localStorage.setItem('oleng_user_session', JSON.stringify(currentUser));
+                savePPState();
+                if (typeof supabaseClient !== 'undefined' && supabaseClient && navigator.onLine && typeof syncAllToSupabase === 'function') {
+                    const res = await syncAllToSupabase();
+                    if (!res || !res.ok) {
+                        if (typeof showToast === 'function') showToast(errMsg || 'Gagal menyimpan ke database.', 'error');
+                        return false;
+                    }
+                    localStorage.setItem('oleng_last_sync_at', new Date().toLocaleString('id-ID'));
+                }
+                if (okMsg && typeof showToast === 'function') showToast(okMsg, 'success');
+                return true;
+            }
+
+            function buildAccordionItem(scope, key, icon, title, sub, bodyHtml) {
+                const isOpen = openAcc[scope] === key;
+                return `<div class="bg-white rounded-2xl border-2 ${isOpen ? 'border-[#FF7900]' : 'border-neutral-200'} overflow-hidden"><button type="button" data-acc-key="${key}" class="oleng-role-acc-btn w-full p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#F3F3F3] transition"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-xl bg-[#171717] text-[#FF9800] flex items-center justify-center shrink-0"><i class="${icon} text-xs"></i></div><div class="min-w-0"><span class="text-xs font-black text-[#171717] block truncate">${title}</span><span class="text-[10px] text-neutral-500 font-semibold block truncate">${sub}</span></div></div><i class="fa-solid ${isOpen ? 'fa-chevron-up text-[#FF7900]' : 'fa-chevron-down text-neutral-400'} text-xs shrink-0"></i></button>${isOpen ? `<div class="p-3.5 bg-[#F3F3F3] border-t border-neutral-200 space-y-2 text-xs">${bodyHtml}</div>` : ''}</div>`;
+            }
+
+            function attachAccordionListeners(container, scope, tabName) {
+                container.querySelectorAll('.oleng-role-acc-btn').forEach(btn => btn.addEventListener('click', function (e) {
+                    e.preventDefault(); e.stopPropagation();
+                    const k = this.getAttribute('data-acc-key');
+                    openAcc[scope] = openAcc[scope] === k ? null : k;
+                    renderAllRolesSettingsPage(tabName);
+                }));
+            }
+
+            function toWaIntl(raw) {
+                const d = String(raw || '').replace(/\D/g, '');
+                return d.startsWith('0') ? '62' + d.slice(1) : (d || '6285624736602');
+            }
+
             function renderMultiRoleSettingsCenter(roleKey) {
                 const c = document.getElementById('main-content');
                 if (!c || typeof currentUser === 'undefined' || !currentUser) return;
@@ -3504,11 +3551,12 @@
                 if (typeof currentSubTab !== 'undefined') currentSubTab = tabName;
                 localStorage.setItem('oleng_last_tab', tabName);
                 document.getElementById('view-merchant-detail')?.classList.add('hidden');
+                if (typeof syncUnifiedDashboardUI === 'function') syncUnifiedDashboardUI();
 
                 const footer = typeof getSimaduBrandFooterHTML === 'function' ? getSimaduBrandFooterHTML() : '';
                 const q = String(ppState.search || '').trim().toLowerCase();
                 const allOrders = (typeof db !== 'undefined' && Array.isArray(db.orders)) ? db.orders : [];
-                const repOrders = filterOrdersByReportFilter(allOrders);
+                const repOrders = filterOrdersByReport(allOrders);
                 const users = (typeof db !== 'undefined' && Array.isArray(db.users)) ? db.users : [];
                 const drivers = (typeof db !== 'undefined' && Array.isArray(db.drivers)) ? db.drivers : [];
                 const merchants = (typeof db !== 'undefined' && Array.isArray(db.merchants)) ? db.merchants : [];
@@ -3563,9 +3611,9 @@
                         const mrcBal = merchants.reduce((s, m) => s + Number(m.balance || 0), 0);
                         secHtml = `<div class="bg-white p-4 rounded-3xl border-2 border-neutral-200 space-y-3 text-xs"><p class="text-[11px] bg-[#F3F3F3] p-2.5 rounded-xl">Deposit awal mitra dipisahkan dari penghasilan yang bisa ditarik. Total Saldo Driver: <b>Rp ${drvBal.toLocaleString('id-ID')}</b> • Total Saldo Toko: <b>Rp ${mrcBal.toLocaleString('id-ID')}</b>.</p><select id="pp-bal-user" class="w-full p-2.5 border-2 rounded-2xl font-bold bg-white">${users.filter(u => u.role === 'driver' || u.role === 'merchant').map(u => `<option value="${u.id}">${u.name} (${u.role}) — Rp ${Number(u.balance || 0).toLocaleString('id-ID')}</option>`).join('')}</select><input type="number" id="pp-bal-amt" placeholder="Nominal perubahan saldo (Rp)" class="w-full p-2.5 border-2 rounded-2xl font-bold"><input type="text" id="pp-bal-rsn" placeholder="Alasan &amp; otorisasi perubahan saldo..." class="w-full p-2.5 border-2 rounded-2xl"><button type="button" id="pp-bal-save" class="w-full py-3 bg-[#FF7900] text-white font-black rounded-2xl cursor-pointer">Simpan &amp; Catat Saldo</button></div>`;
                     } else if (secA === 'tarif') {
-                        const simFare = Math.max(Number(pr.minFare || 8000), Math.round((Number(ppState.simDistKm || 3.5) * Number(ppState.simMode === 'food' ? pr.foodPerKm : pr.ojekPerKm)) / 500) * 500);
+                        const simFare = Math.max(Number(pr.minFare || 8000), Math.round((3.5 * Number(pr.ojekPerKm || 2500)) / 500) * 500);
                         const simCom = Math.round((simFare * Number(pr.commissionPercent || 10)) / 100);
-                        secHtml = `<div class="bg-white p-4 rounded-3xl border-2 border-neutral-200 space-y-3 text-xs"><div class="grid grid-cols-2 gap-2"><div><label class="text-[10px] font-extrabold uppercase">Tarif Minimum</label><input type="number" id="pp-tr-min" value="${pr.minFare}" class="w-full mt-1 p-2 border-2 rounded-xl font-bold"></div><div><label class="text-[10px] font-extrabold uppercase">Komisi (%)</label><input type="number" id="pp-tr-com" value="${pr.commissionPercent}" class="w-full mt-1 p-2 border-2 rounded-xl font-bold"></div><div><label class="text-[10px] font-extrabold uppercase">Ojek / Km</label><input type="number" id="pp-tr-ojk" value="${pr.ojekPerKm}" class="w-full mt-1 p-2 border-2 rounded-xl font-bold"></div><div><label class="text-[10px] font-extrabold uppercase">Makanan / Km</label><input type="number" id="pp-tr-fod" value="${pr.foodPerKm}" class="w-full mt-1 p-2 border-2 rounded-xl font-bold"></div></div><div class="p-3 rounded-2xl bg-[#F3F3F3] border space-y-1"><b class="text-[11px] block">Simulasi Tarif (${ppState.simDistKm} km):</b><p>Ongkir: <b class="text-[#FF7900]">Rp ${simFare.toLocaleString('id-ID')}</b> • Komisi: <b>Rp ${simCom.toLocaleString('id-ID')}</b></p></div><button type="button" id="pp-tr-save" class="w-full py-3 bg-[#FF7900] text-white font-black rounded-2xl cursor-pointer">Simpan Tarif (Transaksi Baru)</button></div>`;
+                        secHtml = `<div class="bg-white p-4 rounded-3xl border-2 border-neutral-200 space-y-3 text-xs"><div class="grid grid-cols-2 gap-2"><div><label class="text-[10px] font-extrabold uppercase">Tarif Minimum</label><input type="number" id="pp-tr-min" value="${pr.minFare}" class="w-full mt-1 p-2 border-2 rounded-xl font-bold"></div><div><label class="text-[10px] font-extrabold uppercase">Komisi (%)</label><input type="number" id="pp-tr-com" value="${pr.commissionPercent}" class="w-full mt-1 p-2 border-2 rounded-xl font-bold"></div><div><label class="text-[10px] font-extrabold uppercase">Ojek / Km</label><input type="number" id="pp-tr-ojk" value="${pr.ojekPerKm}" class="w-full mt-1 p-2 border-2 rounded-xl font-bold"></div><div><label class="text-[10px] font-extrabold uppercase">Makanan / Km</label><input type="number" id="pp-tr-fod" value="${pr.foodPerKm}" class="w-full mt-1 p-2 border-2 rounded-xl font-bold"></div></div><div class="p-3 rounded-2xl bg-[#F3F3F3] border space-y-1"><b class="text-[11px] block">Simulasi Tarif (3.5 km):</b><p>Ongkir: <b class="text-[#FF7900]">Rp ${simFare.toLocaleString('id-ID')}</b> • Komisi: <b>Rp ${simCom.toLocaleString('id-ID')}</b></p></div><button type="button" id="pp-tr-save" class="w-full py-3 bg-[#FF7900] text-white font-black rounded-2xl cursor-pointer">Simpan Tarif (Transaksi Baru)</button></div>`;
                     } else {
                         const totalRev = repOrders.reduce((s, o) => s + Number(o.total || 0), 0);
                         const doneCnt = repOrders.filter(o => String(o.status || '').toLowerCase().includes('completed') || String(o.status || '').toLowerCase().includes('selesai')).length;
@@ -3610,9 +3658,9 @@
                     }
                 }
 
-                c.innerHTML = `<div class="p-4 space-y-3.5 pb-28 bg-white min-h-full"><div class="bg-[#171717] text-white p-4 rounded-3xl border-2 border-[#FF7900] flex items-center justify-between gap-2"><div class="min-w-0"><span class="text-[10px] text-[#FF9800] font-black uppercase block">PUSAT PENGATURAN (${r.toUpperCase()})</span><h2 class="text-sm font-black truncate">${currentUser.name || 'Pengguna'} • ${currentUser.phone || '-'}</h2><span id="og-pp-save-ind" class="text-[10px] text-neutral-300 font-bold">Siap</span></div><button type="button" id="pp-back-btn" class="px-3 py-1.5 bg-[#FF7900] text-white rounded-xl text-xs font-black cursor-pointer shrink-0">Kembali</button></div><div class="bg-[#F3F3F3] p-2.5 rounded-2xl border flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-[#FF7900] text-xs"></i><input type="search" id="pp-search-box" value="${ppState.search}" placeholder="Cari pengaturan, nama, atau nomor HP..." class="w-full text-xs font-semibold bg-transparent focus:outline-none"></div><div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1">${pills.map(p => `<button type="button" data-pp-tab="${p.id}" class="pp-tab-btn px-3 py-1.5 rounded-xl text-[10px] font-black cursor-pointer shrink-0 border ${(ppState.activeSection[r] || pills[0].id) === p.id ? 'bg-[#FF7900] text-white border-[#171717]' : 'bg-white text-[#171717] border-neutral-200'}">${p.label}</button>`).join('')}</div>${secHtml}${footer}</div>`;
+                c.innerHTML = `<div class="p-4 space-y-3.5 pb-28 bg-white min-h-full"><div class="bg-[#171717] text-white p-4 rounded-3xl border-2 border-[#FF7900] flex items-center justify-between gap-2"><div class="min-w-0"><span class="text-[10px] text-[#FF9800] font-black uppercase block">PUSAT PENGATURAN (${r.toUpperCase()})</span><h2 class="text-sm font-black truncate">${currentUser.name || 'Pengguna'} • ${currentUser.phone || '-'}</h2></div><button type="button" id="pp-back-btn" class="px-3 py-1.5 bg-[#FF7900] text-white rounded-xl text-xs font-black cursor-pointer shrink-0">Kembali</button></div><div class="bg-[#F3F3F3] p-2.5 rounded-2xl border flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-[#FF7900] text-xs"></i><input type="search" id="pp-search-box" value="${ppState.search}" placeholder="Cari pengaturan, nama, atau nomor HP..." class="w-full text-xs font-semibold bg-transparent focus:outline-none"></div><div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1">${pills.map(p => `<button type="button" data-pp-tab="${p.id}" class="pp-tab-btn px-3 py-1.5 rounded-xl text-[10px] font-black cursor-pointer shrink-0 border ${(ppState.activeSection[r] || pills[0].id) === p.id ? 'bg-[#FF7900] text-white border-[#171717]' : 'bg-white text-[#171717] border-neutral-200'}">${p.label}</button>`).join('')}</div>${secHtml}${footer}</div>`;
 
-                c.querySelector('#pp-back-btn')?.addEventListener('click', () => renderDashboardContent(r === 'admin' ? 'admin-dash' : (r === 'merchant' ? 'merchant-manage' : 'home'), false));
+                c.querySelector('#pp-back-btn')?.addEventListener('click', () => renderDashboardContent('home', false));
                 const sBox = c.querySelector('#pp-search-box');
                 sBox?.addEventListener('input', function () { ppState.search = String(this.value || ''); savePPState(); });
                 sBox?.addEventListener('keydown', function (e) { if (e.key === 'Enter') { ppState.search = String(this.value || ''); renderMultiRoleSettingsCenter(r); } });
@@ -3757,160 +3805,6 @@
                 c.querySelector('#pp-d-chat')?.addEventListener('click', () => switchView('chat', false));
             }
 
-            function getEffRole() {
-                if (typeof currentUser === 'undefined' || !currentUser) return 'customer';
-                if (currentUser.role === 'admin' && typeof adminViewMode !== 'undefined' && adminViewMode) return adminViewMode;
-                return currentUser.role;
-            }
-
-            function isAdminRole() {
-                if (typeof currentUser === 'undefined' || !currentUser) return false;
-                const ph = typeof normalizePhone === 'function' ? normalizePhone(currentUser.phone) : String(currentUser.phone || '').replace(/\D/g, '');
-                return currentUser.role === 'admin' || ph === '085624736602';
-            }
-
-            function getAccSuffix() {
-                const ph = typeof normalizePhone === 'function' ? normalizePhone(currentUser?.phone) : String(currentUser?.phone || '');
-                return ph || String(currentUser?.accountId || currentUser?.name || 'default').toLowerCase();
-            }
-
-            function loadAdminCfg() {
-                let loc = {};
-                try { loc = JSON.parse(localStorage.getItem(KEY_ADMIN) || 'null') || {}; } catch (e) {}
-                const dbc = (typeof db !== 'undefined' && db?.adminSettings) ? db.adminSettings : {};
-                return {
-                    alarmOrder: true,
-                    alarmChat: true,
-                    alarmVolume: 0.8,
-                    alarmTone: 'panjang',
-                    vibrationEnabled: true,
-                    notifActivity: true,
-                    waMain: typeof ADMIN_MAIN_WA !== 'undefined' ? ADMIN_MAIN_WA : '6285624736602',
-                    waSupport: typeof ADMIN_MAIN_WA !== 'undefined' ? ADMIN_MAIN_WA : '6285624736602',
-                    waAdmin: '085624736602',
-                    appName: 'OLENG GO',
-                    serviceArea: 'Kecamatan Lengkong, Sukabumi',
-                    operationalHours: '06:00 - 23:00 WIB',
-                    serviceOpen: true,
-                    otpEnabled: false,
-                    minDeposit: 10000,
-                    initialBonusBalance: 20000,
-                    maintenanceLogs: [],
-                    ...loc,
-                    ...dbc
-                };
-            }
-
-            function loadCustCfg() {
-                const base = {
-                    email: currentUser?.email || '',
-                    notifOrder: true,
-                    notifTrip: true,
-                    notifChat: true,
-                    notifPromo: true,
-                    notifSound: true,
-                    notifVibrate: true,
-                    otpEnabled: false,
-                    addresses: [{ id: 'addr-1', label: 'Alamat Utama', detail: currentUser?.address || 'Kecamatan Lengkong, Sukabumi', isPrimary: true, isFavorite: true }]
-                };
-                try {
-                    const r = JSON.parse(localStorage.getItem(PREF_CUST + getAccSuffix()) || 'null');
-                    return r && typeof r === 'object' ? { ...base, ...r, addresses: Array.isArray(r.addresses) && r.addresses.length ? r.addresses : base.addresses } : base;
-                } catch (e) { return base; }
-            }
-
-            function cleanHomeQuickSettingsStrip() {
-                const m = document.getElementById('main-content');
-                if (!m) return;
-                m.querySelectorAll('button').forEach(b => {
-                    const t = String(b.textContent || '').trim();
-                    if (t.startsWith('Alarm:') || t.startsWith('Supabase:') || t === 'WA Utama' || t.includes('Izin GPS & Notif')) {
-                        const rowBox = b.parentElement?.parentElement;
-                        if (rowBox && rowBox.classList.contains('bg-white') && rowBox.classList.contains('rounded-2xl')) rowBox.remove();
-                        else b.remove();
-                    }
-                });
-            }
-
-            function injectHeaderGearButton() {
-                if (typeof currentUser === 'undefined' || !currentUser) return;
-                const m = document.getElementById('main-content');
-                if (!m) return;
-                const logoutBtn = m.querySelector('button[onclick*="handleLogout"]');
-                if (!logoutBtn || !logoutBtn.parentElement) return;
-                const r = getEffRole();
-                const tabName = r === 'admin' ? 'admin-settings' : r === 'driver' ? 'driver-settings' : r === 'merchant' ? 'merchant-settings' : 'customer-settings';
-                const titleMap = { admin: 'Pengaturan Admin', driver: 'Pengaturan Driver', merchant: 'Pengaturan Toko', customer: 'Pengaturan Akun' };
-                let gear = document.getElementById('role-header-gear-btn');
-                if (!gear) {
-                    gear = document.createElement('button');
-                    gear.id = 'role-header-gear-btn';
-                    gear.type = 'button';
-                    gear.className = 'p-2.5 bg-[#292929] hover:bg-[#FF7900] text-[#FF9800] hover:text-white rounded-2xl cursor-pointer border border-[#FF7900]/60 shrink-0';
-                    gear.innerHTML = '<i class="fa-solid fa-gear text-sm"></i>';
-                    logoutBtn.parentElement.insertBefore(gear, logoutBtn);
-                }
-                gear.setAttribute('title', titleMap[r] || 'Pengaturan');
-                gear.onclick = function (ev) {
-                    ev.preventDefault();
-                    ev.stopPropagation();
-                    renderAllRolesSettingsPage(tabName);
-                };
-            }
-
-            async function persistConfirmed(okMsg, errMsg) {
-                if (typeof db !== 'undefined') localStorage.setItem('oleng_go_db', JSON.stringify(db));
-                if (typeof currentUser !== 'undefined' && currentUser) localStorage.setItem('oleng_user_session', JSON.stringify(currentUser));
-                if (typeof supabaseClient !== 'undefined' && supabaseClient && navigator.onLine && typeof syncAllToSupabase === 'function') {
-                    const res = await syncAllToSupabase();
-                    if (!res || !res.ok) {
-                        if (typeof showToast === 'function') showToast(errMsg || 'Gagal menyimpan ke database.', 'error');
-                        return false;
-                    }
-                    localStorage.setItem('oleng_last_sync_at', new Date().toLocaleString('id-ID'));
-                }
-                if (okMsg && typeof showToast === 'function') showToast(okMsg, 'success');
-                return true;
-            }
-
-            function buildAccordionItem(scope, key, icon, title, sub, bodyHtml) {
-                const isOpen = openAcc[scope] === key;
-                return `
-                    <div class="bg-white rounded-2xl border-2 ${isOpen ? 'border-[#FF7900]' : 'border-neutral-200'} overflow-hidden">
-                        <button type="button" data-acc-key="${key}" class="oleng-role-acc-btn w-full p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#F3F3F3] transition">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-9 h-9 rounded-xl bg-[#171717] text-[#FF9800] flex items-center justify-center shrink-0">
-                                    <i class="${icon} text-xs"></i>
-                                </div>
-                                <div class="min-w-0">
-                                    <span class="text-xs font-black text-[#171717] block truncate">${title}</span>
-                                    <span class="text-[10px] text-neutral-500 font-semibold block truncate">${sub}</span>
-                                </div>
-                            </div>
-                            <i class="fa-solid ${isOpen ? 'fa-chevron-up text-[#FF7900]' : 'fa-chevron-down text-neutral-400'} text-xs shrink-0"></i>
-                        </button>
-                        ${isOpen ? `<div class="p-3.5 bg-[#F3F3F3] border-t border-neutral-200 space-y-2 text-xs">${bodyHtml}</div>` : ''}
-                    </div>
-                `;
-            }
-
-            function attachAccordionListeners(container, scope, tabName) {
-                container.querySelectorAll('.oleng-role-acc-btn').forEach(btn => {
-                    btn.addEventListener('click', function (e) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const k = this.getAttribute('data-acc-key');
-                        openAcc[scope] = openAcc[scope] === k ? null : k;
-                        renderAllRolesSettingsPage(tabName);
-                    });
-                });
-            }
-
-            function toWaIntl(raw) {
-                const d = String(raw || '').replace(/\D/g, '');
-                return d.startsWith('0') ? '62' + d.slice(1) : (d || '6285624736602');
-            }
-
             function renderAllRolesSettingsPage(tabName) {
                 if (tabName === 'admin-settings' || tabName === 'merchant-settings' || tabName === 'driver-settings') {
                     const r = tabName === 'admin-settings' ? 'admin' : (tabName === 'merchant-settings' ? 'merchant' : 'driver');
@@ -3921,6 +3815,7 @@
                 if (typeof currentSubTab !== 'undefined') currentSubTab = tabName;
                 localStorage.setItem('oleng_last_tab', tabName);
                 document.getElementById('view-merchant-detail')?.classList.add('hidden');
+                if (typeof syncUnifiedDashboardUI === 'function') syncUnifiedDashboardUI();
 
                 const footer = typeof getSimaduBrandFooterHTML === 'function' ? getSimaduBrandFooterHTML() : '';
                 const ac = loadAdminCfg();
@@ -3929,58 +3824,13 @@
                 const bal = typeof getProfileSyncedBalance === 'function' ? getProfileSyncedBalance() : 0;
                 const ordCnt = typeof getAccountOrders === 'function' ? getAccountOrders().length : 0;
                 const rows = [
-                    buildAccordionItem('customer', 'profile', 'fa-solid fa-user', 'A. PROFIL SAYA', `${currentUser.name} • ${currentUser.phone || '-'}`, `
-                        <div><label class="text-[10px] font-extrabold uppercase">Nama Lengkap</label><input type="text" id="cp-n" value="${currentUser.name || ''}" class="w-full mt-1 p-2 bg-white border-2 rounded-xl font-bold"></div>
-                        <div><label class="text-[10px] font-extrabold uppercase">Nomor WhatsApp</label><input type="tel" id="cp-p" value="${currentUser.phone || ''}" class="w-full mt-1 p-2 bg-white border-2 rounded-xl font-bold"></div>
-                        <div><label class="text-[10px] font-extrabold uppercase">Email</label><input type="email" id="cp-e" value="${cc.email || ''}" placeholder="email@contoh.com" class="w-full mt-1 p-2 bg-white border-2 rounded-xl"></div>
-                        <button type="button" id="btn-save-cp" class="w-full py-2.5 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Edit Profil</button>
-                    `),
-                    buildAccordionItem('customer', 'addr', 'fa-solid fa-location-dot', 'B. ALAMAT SAYA', `${cc.addresses.length} alamat tersimpan`, `
-                        <input type="text" id="ca-l" placeholder="Label (Rumah / Kantor)" class="w-full p-2 bg-white border-2 rounded-xl font-bold">
-                        <input type="text" id="ca-d" placeholder="Detail alamat..." class="w-full p-2 bg-white border-2 rounded-xl">
-                        <button type="button" id="btn-add-ca" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Tambah Alamat</button>
-                        ${cc.addresses.map(a => `
-                            <div class="p-2.5 bg-white rounded-xl border space-y-1">
-                                <div class="flex justify-between items-center"><b>${a.label} ${a.isPrimary ? '(Utama)' : ''}</b><button type="button" data-fav-id="${a.id}" class="ca-fav cursor-pointer ${a.isFavorite ? 'text-rose-600' : 'text-neutral-400'}"><i class="fa-${a.isFavorite ? 'solid' : 'regular'} fa-heart"></i></button></div>
-                                <p class="text-[11px]">${a.detail}</p>
-                                <div class="flex gap-1.5 pt-1 flex-wrap">
-                                    ${!a.isPrimary ? `<button type="button" data-prim-id="${a.id}" class="ca-prim px-2 py-1 bg-[#171717] text-[#FF9800] rounded text-[10px] font-bold cursor-pointer">Alamat Utama</button>` : ''}
-                                    <button type="button" data-edit-id="${a.id}" class="ca-edit px-2 py-1 bg-[#F3F3F3] border rounded text-[10px] cursor-pointer">Edit Alamat</button>
-                                    ${cc.addresses.length > 1 ? `<button type="button" data-del-id="${a.id}" class="ca-del px-2 py-1 bg-rose-100 text-rose-800 rounded text-[10px] cursor-pointer">Hapus Alamat</button>` : ''}
-                                </div>
-                            </div>
-                        `).join('')}
-                    `),
-                    buildAccordionItem('customer', 'notif', 'fa-solid fa-bell', 'C. NOTIFIKASI', 'Pesanan, perjalanan, chat, promosi, suara & getaran', `
-                        <label class="flex justify-between font-bold cursor-pointer"><span>Notifikasi Pesanan</span><input type="checkbox" id="cn-o" ${cc.notifOrder ? 'checked' : ''}></label>
-                        <label class="flex justify-between font-bold cursor-pointer"><span>Notifikasi Perjalanan</span><input type="checkbox" id="cn-t" ${cc.notifTrip ? 'checked' : ''}></label>
-                        <label class="flex justify-between font-bold cursor-pointer"><span>Notifikasi Chat</span><input type="checkbox" id="cn-c" ${cc.notifChat ? 'checked' : ''}></label>
-                        <label class="flex justify-between font-bold cursor-pointer"><span>Notifikasi Promosi</span><input type="checkbox" id="cn-p" ${cc.notifPromo ? 'checked' : ''}></label>
-                        <label class="flex justify-between font-bold cursor-pointer"><span>Suara &amp; Getaran</span><input type="checkbox" id="cn-sv" ${cc.notifSound && cc.notifVibrate ? 'checked' : ''}></label>
-                        <button type="button" id="btn-save-cn" class="w-full py-2.5 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Simpan Notifikasi</button>
-                    `),
-                    buildAccordionItem('customer', 'wal', 'fa-solid fa-wallet', 'D. SALDO & TRANSAKSI', `Saldo: Rp ${Number(bal || 0).toLocaleString('id-ID')} • ${ordCnt} transaksi`, `
-                        <p><b>Saldo:</b> Rp ${Number(bal || 0).toLocaleString('id-ID')}</p>
-                        <p><b>Riwayat Pembayaran &amp; Transaksi:</b> ${ordCnt} pesanan tercatat.</p>
-                        <button type="button" id="btn-go-h" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Lihat Riwayat</button>
-                    `),
-                    buildAccordionItem('customer', 'sec', 'fa-solid fa-lock', 'E. KEAMANAN AKUN', 'Ganti password, OTP & sesi login', `
-                        <input type="password" id="cs-p" placeholder="Ganti password baru..." class="w-full p-2 bg-white border-2 rounded-xl">
-                        <label class="flex justify-between font-bold cursor-pointer"><span>OTP</span><input type="checkbox" id="cs-o" ${cc.otpEnabled ? 'checked' : ''}></label>
-                        <p class="text-[11px]">Sesi login: <b>${currentUser.name}</b></p>
-                        <button type="button" id="btn-save-cs" class="w-full py-2.5 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Simpan Keamanan</button>
-                    `),
-                    buildAccordionItem('customer', 'help', 'fa-solid fa-headset', 'F. PUSAT BANTUAN', 'WhatsApp Admin, panduan, laporkan masalah & ketentuan', `
-                        <a href="https://wa.me/${waAdm}" target="_blank" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl block text-center">WhatsApp Admin</a>
-                        <button type="button" id="btn-g-c" class="w-full py-2 bg-white border rounded-xl font-bold cursor-pointer">Panduan Penggunaan</button>
-                        <button type="button" id="btn-r-c" class="w-full py-2 bg-white border rounded-xl font-bold cursor-pointer">Laporkan Masalah</button>
-                        <button type="button" id="btn-t-c" class="w-full py-2 bg-white border rounded-xl font-bold cursor-pointer">Ketentuan Layanan</button>
-                    `),
-                    buildAccordionItem('customer', 'about', 'fa-solid fa-circle-info', 'G. TENTANG OLENGGO', 'Versi aplikasi, informasi layanan & Powered by SIMADU', `
-                        <p><b>Versi Aplikasi:</b> OLENG GO v2</p>
-                        <p><b>Informasi Layanan:</b> Kecamatan Lengkong, Sukabumi</p>
-                        <p><b>Powered by SIMADU</b></p>
-                    `)
+                    buildAccordionItem('customer', 'profile', 'fa-solid fa-user', 'A. PROFIL SAYA', `${currentUser.name} • ${currentUser.phone || '-'}`, `<div><label class="text-[10px] font-extrabold uppercase">Nama Lengkap</label><input type="text" id="cp-n" value="${currentUser.name || ''}" class="w-full mt-1 p-2 bg-white border-2 rounded-xl font-bold"></div><div><label class="text-[10px] font-extrabold uppercase">Nomor WhatsApp</label><input type="tel" id="cp-p" value="${currentUser.phone || ''}" class="w-full mt-1 p-2 bg-white border-2 rounded-xl font-bold"></div><div><label class="text-[10px] font-extrabold uppercase">Email</label><input type="email" id="cp-e" value="${cc.email || ''}" placeholder="email@contoh.com" class="w-full mt-1 p-2 bg-white border-2 rounded-xl"></div><button type="button" id="btn-save-cp" class="w-full py-2.5 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Edit Profil</button>`),
+                    buildAccordionItem('customer', 'addr', 'fa-solid fa-location-dot', 'B. ALAMAT SAYA', `${cc.addresses.length} alamat tersimpan`, `<input type="text" id="ca-l" placeholder="Label (Rumah / Kantor)" class="w-full p-2 bg-white border-2 rounded-xl font-bold"><input type="text" id="ca-d" placeholder="Detail alamat..." class="w-full p-2 bg-white border-2 rounded-xl"><button type="button" id="btn-add-ca" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Tambah Alamat</button>${cc.addresses.map(a => `<div class="p-2.5 bg-white rounded-xl border space-y-1"><div class="flex justify-between items-center"><b>${a.label} ${a.isPrimary ? '(Utama)' : ''}</b><button type="button" data-fav-id="${a.id}" class="ca-fav cursor-pointer ${a.isFavorite ? 'text-rose-600' : 'text-neutral-400'}"><i class="fa-${a.isFavorite ? 'solid' : 'regular'} fa-heart"></i></button></div><p class="text-[11px]">${a.detail}</p><div class="flex gap-1.5 pt-1 flex-wrap">${!a.isPrimary ? `<button type="button" data-prim-id="${a.id}" class="ca-prim px-2 py-1 bg-[#171717] text-[#FF9800] rounded text-[10px] font-bold cursor-pointer">Alamat Utama</button>` : ''}<button type="button" data-edit-id="${a.id}" class="ca-edit px-2 py-1 bg-[#F3F3F3] border rounded text-[10px] cursor-pointer">Edit Alamat</button>${cc.addresses.length > 1 ? `<button type="button" data-del-id="${a.id}" class="ca-del px-2 py-1 bg-rose-100 text-rose-800 rounded text-[10px] cursor-pointer">Hapus Alamat</button>` : ''}</div></div>`).join('')}`),
+                    buildAccordionItem('customer', 'notif', 'fa-solid fa-bell', 'C. NOTIFIKASI', 'Pesanan, perjalanan, chat, promosi, suara & getaran', `<label class="flex justify-between font-bold cursor-pointer"><span>Notifikasi Pesanan</span><input type="checkbox" id="cn-o" ${cc.notifOrder ? 'checked' : ''}></label><label class="flex justify-between font-bold cursor-pointer"><span>Notifikasi Perjalanan</span><input type="checkbox" id="cn-t" ${cc.notifTrip ? 'checked' : ''}></label><label class="flex justify-between font-bold cursor-pointer"><span>Notifikasi Chat</span><input type="checkbox" id="cn-c" ${cc.notifChat ? 'checked' : ''}></label><label class="flex justify-between font-bold cursor-pointer"><span>Notifikasi Promosi</span><input type="checkbox" id="cn-p" ${cc.notifPromo ? 'checked' : ''}></label><label class="flex justify-between font-bold cursor-pointer"><span>Suara &amp; Getaran</span><input type="checkbox" id="cn-sv" ${cc.notifSound && cc.notifVibrate ? 'checked' : ''}></label><button type="button" id="btn-save-cn" class="w-full py-2.5 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Simpan Notifikasi</button>`),
+                    buildAccordionItem('customer', 'wal', 'fa-solid fa-wallet', 'D. SALDO & TRANSAKSI', `Saldo: Rp ${Number(bal || 0).toLocaleString('id-ID')} • ${ordCnt} transaksi`, `<p><b>Saldo:</b> Rp ${Number(bal || 0).toLocaleString('id-ID')}</p><p><b>Riwayat Pembayaran &amp; Transaksi:</b> ${ordCnt} pesanan tercatat.</p><button type="button" id="btn-go-h" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Lihat Riwayat</button>`),
+                    buildAccordionItem('customer', 'sec', 'fa-solid fa-lock', 'E. KEAMANAN AKUN', 'Ganti password, OTP & sesi login', `<input type="password" id="cs-p" placeholder="Ganti password baru..." class="w-full p-2 bg-white border-2 rounded-xl"><label class="flex justify-between font-bold cursor-pointer"><span>OTP</span><input type="checkbox" id="cs-o" ${cc.otpEnabled ? 'checked' : ''}></label><p class="text-[11px]">Sesi login: <b>${currentUser.name}</b></p><button type="button" id="btn-save-cs" class="w-full py-2.5 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Simpan Keamanan</button>`),
+                    buildAccordionItem('customer', 'help', 'fa-solid fa-headset', 'F. PUSAT BANTUAN', 'WhatsApp Admin, panduan, laporkan masalah & ketentuan', `<a href="https://wa.me/${waAdm}" target="_blank" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl block text-center">WhatsApp Admin</a><button type="button" id="btn-g-c" class="w-full py-2 bg-white border rounded-xl font-bold cursor-pointer">Panduan Penggunaan</button><button type="button" id="btn-r-c" class="w-full py-2 bg-white border rounded-xl font-bold cursor-pointer">Laporkan Masalah</button><button type="button" id="btn-t-c" class="w-full py-2 bg-white border rounded-xl font-bold cursor-pointer">Ketentuan Layanan</button>`),
+                    buildAccordionItem('customer', 'about', 'fa-solid fa-circle-info', 'G. TENTANG OLENGGO', 'Versi aplikasi, informasi layanan & Powered by SIMADU', `<p><b>Versi Aplikasi:</b> OLENG GO v2</p><p><b>Informasi Layanan:</b> Kecamatan Lengkong, Sukabumi</p><p><b>Powered by SIMADU</b></p>`)
                 ];
 
                 c.innerHTML = `<div class="p-4 space-y-4 pb-28 bg-white min-h-full"><div class="bg-[#171717] text-white p-4 rounded-3xl border-2 border-[#FF7900] flex justify-between items-center"><div><span class="text-[10px] text-[#FF9800] font-black uppercase block">PENGATURAN AKUN</span><h2 class="text-sm font-black">${currentUser.name}</h2></div><button type="button" id="btn-back-c" class="text-xs font-bold text-[#FF9800] cursor-pointer">Kembali</button></div><div class="space-y-2.5">${rows.join('')}</div>${footer}</div>`;
@@ -4063,36 +3913,17 @@
                 c.querySelector('#btn-r-c')?.addEventListener('click', () => { const t = (prompt('Laporkan masalah:') || '').trim(); if (t && typeof addAccountNotification === 'function') { addAccountNotification('Laporan Konsumen', currentUser.name + ': ' + t, 'Admin SIMADU', 'rep-c-' + Date.now()); if (typeof showToast === 'function') showToast('Laporan terkirim.', 'success'); } });
             }
 
-            function applyRoleUiSync() {
-                if (typeof isKonsumenActiveView === 'function' && isKonsumenActiveView()) return;
-                cleanHomeQuickSettingsStrip();
-                injectHeaderGearButton();
-            }
-
             window.openRoleSettingsPage = function (sec) {
                 if (typeof currentUser === 'undefined' || !currentUser) return;
                 const r = getEffRole();
                 if (r === 'admin' || r === 'merchant' || r === 'driver') {
-                    if (sec && ppState.activeSection[r]) {
-                        ppState.activeSection[r] = sec;
-                        savePPState();
-                    }
+                    if (sec && ppState.activeSection[r]) { ppState.activeSection[r] = sec; savePPState(); }
                     renderMultiRoleSettingsCenter(r);
                     return;
                 }
                 if (sec) openAcc[r] = sec;
                 renderAllRolesSettingsPage('customer-settings');
             };
-
-            for (const fn of ['renderCustomerHome', 'renderAdminDash', 'renderMerchantManage']) {
-                const orig = window[fn];
-                if (typeof orig === 'function') {
-                    window[fn] = function (c) {
-                        orig(c);
-                        setTimeout(applyRoleUiSync, 40);
-                    };
-                }
-            }
 
             const origDash = window.renderDashboardContent;
             if (typeof origDash === 'function') {
@@ -4101,152 +3932,149 @@
                         if (typeof currentUser === 'undefined' || !currentUser) return;
                         const r = tab === 'admin-settings' ? 'admin' : (tab === 'merchant-settings' ? 'merchant' : 'driver');
                         if (r === 'admin' && !isAdminRole()) return origDash('home', recordHistory);
-                        if (typeof currentSubTab !== 'undefined' && currentSubTab !== tab && recordHistory && Array.isArray(tabNavigationHistory) && tabNavigationHistory[tabNavigationHistory.length - 1] !== tab) {
-                            tabNavigationHistory.push(tab);
-                        }
+                        if (typeof currentSubTab !== 'undefined' && currentSubTab !== tab && recordHistory && Array.isArray(tabNavigationHistory) && tabNavigationHistory[tabNavigationHistory.length - 1] !== tab) tabNavigationHistory.push(tab);
                         renderMultiRoleSettingsCenter(r);
                         return;
                     }
                     if (tab === 'customer-settings') {
                         if (typeof currentUser === 'undefined' || !currentUser) return;
-                        if (typeof currentSubTab !== 'undefined' && currentSubTab !== tab && recordHistory && Array.isArray(tabNavigationHistory) && tabNavigationHistory[tabNavigationHistory.length - 1] !== tab) {
-                            tabNavigationHistory.push(tab);
-                        }
+                        if (typeof currentSubTab !== 'undefined' && currentSubTab !== tab && recordHistory && Array.isArray(tabNavigationHistory) && tabNavigationHistory[tabNavigationHistory.length - 1] !== tab) tabNavigationHistory.push(tab);
                         renderAllRolesSettingsPage(tab);
                         return;
                     }
                     origDash(tab, recordHistory);
-                    setTimeout(applyRoleUiSync, 55);
                 };
             }
-
-            if (typeof currentUser !== 'undefined' && currentUser) setTimeout(applyRoleUiSync, 60);
         })();
     </script>
 
-    <!-- MODUL PEROMBAKAN UI/UX KHUSUS HALAMAN KONSUMEN (DITERAPKAN KE SEMUA KONSUMEN & MODE KONSUMEN) -->
-    <script id="olenggo-konsumen-ui-revamp">
+    <!-- MODUL REDESAIN & PENYEDERHANAAN DASHBOARD GLOBAL (KONSUMEN, MITRA TOKO, DRIVER, ADMIN) -->
+    <script id="olenggo-unified-dashboard-redesign">
         (function () {
-            if (window.__ogKonsumenRevampBound) return;
-            window.__ogKonsumenRevampBound = true;
+            if (window.__ogUnifiedRedesignBound) return;
+            window.__ogUnifiedRedesignBound = true;
 
-            function ensureKonsumenDOM() {
+            function ensureUnifiedDOM() {
                 const mainEl = document.getElementById('main-content');
                 const dashEl = document.getElementById('view-dashboard');
                 if (!mainEl || !dashEl) return null;
 
-                let wrap = document.getElementById('og-konsumen-revamp');
+                let wrap = document.getElementById('og-unified-dashboard');
                 if (!wrap) {
                     wrap = document.createElement('div');
-                    wrap.id = 'og-konsumen-revamp';
+                    wrap.id = 'og-unified-dashboard';
                     wrap.innerHTML = `
-                        <div class="og-k-acc-card">
-                            <div id="og-k-profile-trigger" class="og-k-user-box" title="Buka Profil Saya">
-                                <img id="og-k-avatar" src="./olengorange2.png" alt="Foto Konsumen" class="og-k-avatar">
+                        <div class="og-u-global-card">
+                            <div id="og-u-profile-box" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" title="Profil & Pengaturan">
+                                <img id="og-u-avatar" src="./olengorange2.png" alt="Foto Profil" class="og-u-avatar">
                                 <div class="min-w-0">
-                                    <div id="og-k-user-name" class="text-xs font-black text-[#171717] truncate">Konsumen OLENGGO</div>
-                                    <div id="og-k-user-phone" class="text-[11px] font-semibold text-neutral-600 truncate">Kec. Lengkong, Sukabumi</div>
+                                    <div id="og-u-role-chip" class="text-[9px] font-black uppercase text-[#FF7900] truncate">KONSUMEN</div>
+                                    <div id="og-u-name" class="text-xs font-black text-[#171717] truncate">Pengguna OLENGGO</div>
+                                    <div id="og-u-phone" class="text-[10px] font-semibold text-neutral-600 truncate">Kec. Lengkong, Sukabumi</div>
                                 </div>
                             </div>
-                            <div class="og-k-actions">
-                                <button type="button" id="og-k-btn-notif" class="og-k-icon-btn" title="Notifikasi" aria-label="Notifikasi">
+                            <div class="og-u-actions">
+                                <button type="button" id="og-u-btn-mode" class="og-u-icon-btn" title="Pindah Mode" aria-label="Pindah Mode">
+                                    <i class="fa-solid fa-repeat"></i>
+                                </button>
+                                <button type="button" id="og-u-btn-notif" class="og-u-icon-btn" title="Notifikasi" aria-label="Notifikasi">
                                     <i class="fa-solid fa-bell"></i>
-                                    <span id="og-k-notif-badge" class="og-k-badge hidden">0</span>
+                                    <span id="og-u-notif-badge" class="og-u-badge hidden">0</span>
                                 </button>
-                                <button type="button" id="og-k-btn-chat" class="og-k-icon-btn" title="Live Chat" aria-label="Live Chat">
+                                <button type="button" id="og-u-btn-chat" class="og-u-icon-btn" title="Chat" aria-label="Chat">
                                     <i class="fa-solid fa-comments"></i>
-                                    <span id="og-k-chat-badge" class="og-k-badge hidden">0</span>
+                                    <span id="og-u-chat-badge" class="og-u-badge hidden">0</span>
                                 </button>
-                                <button type="button" id="og-k-btn-refresh" class="og-k-icon-btn" title="Refresh" aria-label="Refresh">
+                                <button type="button" id="og-u-btn-refresh" class="og-u-icon-btn" title="Refresh" aria-label="Refresh">
                                     <i class="fa-solid fa-rotate"></i>
                                 </button>
-                                <button type="button" id="og-k-btn-auth" class="og-k-icon-btn auth-btn" title="Login / Logout" aria-label="Login / Logout">
-                                    <i id="og-k-auth-icon" class="fa-solid fa-right-from-bracket"></i>
+                                <button type="button" id="og-u-btn-logout" class="og-u-icon-btn logout-btn" title="Logout" aria-label="Logout">
+                                    <i class="fa-solid fa-right-from-bracket"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <div class="og-k-search-wrap">
+                        <div id="og-u-search-wrap" class="og-u-search">
                             <i class="fa-solid fa-magnifying-glass text-[#FF7900] text-xs"></i>
-                            <input type="search" id="og-k-search-input" placeholder="Cari layanan, kuliner, atau barang di Lengkong..." class="w-full text-xs font-semibold text-[#171717] bg-transparent focus:outline-none">
+                            <input type="search" id="og-u-search-input" placeholder="Cari layanan, kuliner, atau barang di Lengkong..." class="w-full text-xs font-semibold text-[#171717] bg-transparent focus:outline-none">
                         </div>
 
-                        <div class="og-k-banner-box">
-                            <img id="og-k-banner-img" src="./olengorange2.png" alt="Banner Promosi OLENG GO" class="w-full h-36 object-cover block">
+                        <div id="og-u-banner-wrap" class="og-u-banner">
+                            <img id="og-u-banner-img" src="./olengorange2.png" alt="Banner OLENG GO" class="w-full h-36 object-cover block">
                         </div>
 
-                        <div class="og-k-grid-2x2" role="group" aria-label="Layanan Utama Konsumen">
-                            <button type="button" id="og-k-tile-ojek" class="og-k-service-box">
-                                <div class="og-k-service-icon"><i class="fa-solid fa-motorcycle"></i></div>
-                                <span class="og-k-service-label">PESAN OJEK</span>
-                            </button>
-                            <button type="button" id="og-k-tile-makanan" class="og-k-service-box">
-                                <div class="og-k-service-icon"><i class="fa-solid fa-utensils"></i></div>
-                                <span class="og-k-service-label">PESAN MAKANAN</span>
-                            </button>
-                            <button type="button" id="og-k-tile-market" class="og-k-service-box">
-                                <div class="og-k-service-icon"><i class="fa-solid fa-bag-shopping"></i></div>
-                                <span class="og-k-service-label">OLENG MARKET</span>
-                            </button>
-                            <button type="button" id="og-k-tile-riwayat" class="og-k-service-box">
-                                <div class="og-k-service-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
-                                <span class="og-k-service-label">RIWAYAT</span>
-                            </button>
+                        <div id="og-u-status-strip" class="og-u-card hidden">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-black uppercase text-neutral-500 block">Status Operasional</span>
+                                    <b id="og-u-status-text" class="text-xs font-black text-[#171717]">ONLINE • Siap Terima Pesanan</b>
+                                </div>
+                                <button type="button" id="og-u-toggle-status-btn" class="px-3 py-1.5 rounded-xl bg-[#FF7900] text-white text-[11px] font-black cursor-pointer">Ubah Status</button>
+                            </div>
                         </div>
 
-                        <div class="og-k-section-card">
-                            <div class="og-k-section-head">
-                                <span class="og-k-section-title"><i class="fa-solid fa-map-location-dot text-[#FF7900] mr-1"></i> Peta dan Lokasi Terkini</span>
+                        <div id="og-u-grid-area" class="og-u-grid-2x2"></div>
+
+                        <div id="og-u-map-card" class="og-u-card">
+                            <div class="og-u-card-head">
+                                <span id="og-u-map-title" class="og-u-card-title"><i class="fa-solid fa-map-location-dot text-[#FF7900] mr-1"></i> Peta dan Lokasi Terkini</span>
                                 <div class="flex items-center gap-2">
-                                    <button type="button" id="og-k-gps-btn" class="og-k-link-btn"><i class="fa-solid fa-crosshairs"></i> GPS</button>
-                                    <button type="button" id="og-k-see-map" class="og-k-link-btn">Lihat Peta &gt;</button>
+                                    <button type="button" id="og-u-layer-btn" class="og-u-link"><i class="fa-solid fa-layer-group"></i> Mode</button>
+                                    <button type="button" id="og-u-gps-btn" class="og-u-link"><i class="fa-solid fa-crosshairs"></i> GPS</button>
+                                    <button type="button" id="og-u-fullmap-btn" class="og-u-link">Lihat Peta &gt;</button>
                                 </div>
                             </div>
-                            <div id="og-konsumen-map" class="map-container border-2 border-neutral-200"></div>
+                            <div id="og-unified-map" class="map-container border-2 border-neutral-200"></div>
                         </div>
 
-                        <div class="og-k-section-card">
-                            <div class="og-k-section-head">
-                                <span class="og-k-section-title"><i class="fa-solid fa-clipboard-list text-[#FF7900] mr-1"></i> Pesanan Aktif</span>
-                                <button type="button" id="og-k-see-orders" class="og-k-link-btn">Lihat Semua &gt;</button>
+                        <div id="og-u-bottom-card" class="og-u-card">
+                            <div class="og-u-card-head">
+                                <span id="og-u-bottom-title" class="og-u-card-title"><i class="fa-solid fa-clipboard-list text-[#FF7900] mr-1"></i> Pesanan Aktif</span>
+                                <button type="button" id="og-u-bottom-link" class="og-u-link">Lihat Semua &gt;</button>
                             </div>
-                            <div id="og-k-active-orders-box" class="space-y-2 text-xs text-neutral-600">
-                                Belum ada pesanan aktif saat ini.
-                            </div>
+                            <div id="og-u-bottom-body" class="space-y-2 text-xs text-neutral-600">Belum ada pesanan aktif saat ini.</div>
                         </div>
 
-                        <div id="og-k-simadu-footer"></div>
+                        <div id="og-u-footer-slot"></div>
                     `;
                     mainEl.prepend(wrap);
 
-                    const footerSlot = wrap.querySelector('#og-k-simadu-footer');
-                    if (footerSlot && typeof getSimaduBrandFooterHTML === 'function') {
-                        footerSlot.innerHTML = getSimaduBrandFooterHTML();
-                    }
+                    const fSlot = wrap.querySelector('#og-u-footer-slot');
+                    if (fSlot && typeof getSimaduBrandFooterHTML === 'function') fSlot.innerHTML = getSimaduBrandFooterHTML();
 
-                    wrap.querySelector('#og-k-profile-trigger').addEventListener('click', () => {
-                        if (typeof renderDashboardContent === 'function') renderDashboardContent('profile', true);
+                    wrap.querySelector('#og-u-profile-box').addEventListener('click', () => {
+                        if (typeof openRoleSettingsPage === 'function') openRoleSettingsPage('profile');
+                        else if (typeof renderDashboardContent === 'function') renderDashboardContent('profile', true);
                     });
-                    wrap.querySelector('#og-k-btn-notif').addEventListener('click', () => {
-                        if (typeof openNotificationModal === 'function') openNotificationModal();
-                    });
-                    wrap.querySelector('#og-k-btn-chat').addEventListener('click', () => {
-                        if (typeof switchView === 'function') switchView('chat', false);
-                    });
-                    wrap.querySelector('#og-k-btn-refresh').addEventListener('click', async () => {
-                        if (typeof manualForceSync === 'function') await manualForceSync(true);
-                        else location.reload();
-                    });
-                    wrap.querySelector('#og-k-btn-auth').addEventListener('click', () => {
-                        if (typeof currentUser !== 'undefined' && currentUser && typeof handleLogout === 'function') {
-                            handleLogout();
+
+                    wrap.querySelector('#og-u-btn-mode').addEventListener('click', () => {
+                        if (!currentUser) return;
+                        if (currentUser.role === 'admin') {
+                            const cur = adminViewMode || 'admin';
+                            const order = ['customer', 'driver', 'merchant', 'admin'];
+                            const next = order[(order.indexOf(cur) + 1) % order.length];
+                            if (typeof adminSwitchViewMode === 'function') adminSwitchViewMode(next);
                         } else {
-                            document.getElementById('view-dashboard')?.classList.add('hidden');
-                            document.getElementById('view-auth')?.classList.remove('hidden');
+                            if (typeof showToast === 'function') showToast('Gunakan Menu Aplikasi untuk berpindah peran atau masuk dengan nomor HP terdaftar.', 'info');
+                            openUnifiedMenuSheet();
                         }
                     });
 
-                    const srchInp = wrap.querySelector('#og-k-search-input');
+                    wrap.querySelector('#og-u-btn-notif').addEventListener('click', () => {
+                        if (typeof openNotificationModal === 'function') openNotificationModal();
+                    });
+                    wrap.querySelector('#og-u-btn-chat').addEventListener('click', () => {
+                        if (typeof switchView === 'function') switchView('chat', false);
+                    });
+                    wrap.querySelector('#og-u-btn-refresh').addEventListener('click', async () => {
+                        if (typeof manualForceSync === 'function') await manualForceSync(true);
+                        else location.reload();
+                    });
+                    wrap.querySelector('#og-u-btn-logout').addEventListener('click', () => {
+                        if (typeof handleLogout === 'function') handleLogout();
+                    });
+
+                    const srchInp = wrap.querySelector('#og-u-search-input');
                     srchInp.addEventListener('input', (e) => {
                         if (typeof searchQuery !== 'undefined') searchQuery = String(e.target.value || '');
                     });
@@ -4254,262 +4082,349 @@
                         if (e.key === 'Enter') {
                             e.preventDefault();
                             if (typeof searchQuery !== 'undefined') searchQuery = String(e.target.value || '').trim();
-                            if (typeof renderDashboardContent === 'function') renderDashboardContent('food', true);
+                            const r = typeof getEffectiveDashboardRole === 'function' ? getEffectiveDashboardRole() : 'customer';
+                            if (r === 'customer' && typeof renderDashboardContent === 'function') renderDashboardContent('food', true);
                         }
                     });
 
-                    wrap.querySelector('#og-k-tile-ojek').addEventListener('click', () => {
-                        if (typeof renderDashboardContent === 'function') renderDashboardContent('ojek', true);
-                    });
-                    wrap.querySelector('#og-k-tile-makanan').addEventListener('click', () => {
-                        if (typeof renderDashboardContent === 'function') renderDashboardContent('food', true);
-                    });
-                    wrap.querySelector('#og-k-tile-market').addEventListener('click', () => {
-                        if (typeof renderDashboardContent === 'function') renderDashboardContent('market', true);
-                    });
-                    wrap.querySelector('#og-k-tile-riwayat').addEventListener('click', () => {
-                        if (typeof renderDashboardContent === 'function') renderDashboardContent('history', true);
+                    wrap.querySelector('#og-u-toggle-status-btn').addEventListener('click', () => {
+                        const r = typeof getEffectiveDashboardRole === 'function' ? getEffectiveDashboardRole() : 'customer';
+                        if (r === 'driver' && Array.isArray(db.drivers) && db.drivers.length > 0) {
+                            const drv = db.drivers.find(d => String(d.phone || '') === String(currentUser?.phone || '') || String(d.name || '').toLowerCase() === String(currentUser?.name || '').toLowerCase()) || db.drivers[0];
+                            drv.status = drv.status === 'Online' ? 'Offline' : 'Online';
+                            drv.availability = drv.status === 'Online' ? 'available' : 'offline';
+                            saveDB(`Status Driver diubah menjadi ${drv.status}!`);
+                        } else if (r === 'merchant' && Array.isArray(db.merchants) && db.merchants.length > 0) {
+                            const mrc = db.merchants.find(m => String(m.accountId || '').toUpperCase() !== 'TOKOADM01' && String(m.whatsapp || '') === String(currentUser?.phone || '')) || db.merchants[0];
+                            mrc.status = mrc.status === 'Buka' ? 'Tutup' : 'Buka';
+                            saveDB(`Status Toko diubah menjadi ${mrc.status}!`);
+                        }
                     });
 
-                    wrap.querySelector('#og-k-gps-btn').addEventListener('click', () => {
+                    wrap.querySelector('#og-u-layer-btn').addEventListener('click', () => {
+                        if (typeof toggleMapLayerMode === 'function') toggleMapLayerMode();
+                    });
+                    wrap.querySelector('#og-u-gps-btn').addEventListener('click', () => {
                         if (typeof recenterHomeMapToAccurateGPS === 'function') recenterHomeMapToAccurateGPS();
                     });
-                    wrap.querySelector('#og-k-see-map').addEventListener('click', () => {
+                    wrap.querySelector('#og-u-fullmap-btn').addEventListener('click', () => {
                         if (typeof openFullscreenMap === 'function') openFullscreenMap('home');
-                    });
-                    wrap.querySelector('#og-k-see-orders').addEventListener('click', () => {
-                        if (typeof renderDashboardContent === 'function') renderDashboardContent('history', true);
                     });
                 }
 
-                if (!document.getElementById('og-konsumen-bottom-nav')) {
+                if (!document.getElementById('og-unified-bnav')) {
                     const bnav = document.createElement('nav');
-                    bnav.id = 'og-konsumen-bottom-nav';
-                    bnav.className = 'og-k-bottom-nav hidden';
-                    bnav.setAttribute('aria-label', 'Navigasi Konsumen');
+                    bnav.id = 'og-unified-bnav';
+                    bnav.className = 'og-u-bnav hidden';
+                    bnav.setAttribute('aria-label', 'Navigasi Utama');
                     bnav.innerHTML = `
-                        <button type="button" id="og-k-nav-beranda" class="og-k-nav-btn is-active">
+                        <button type="button" id="og-u-nav-home" class="og-u-bnav-btn is-active">
                             <i class="fa-solid fa-house text-sm"></i>
                             <span>Beranda</span>
                         </button>
-                        <div class="og-k-nav-divider"></div>
-                        <button type="button" id="og-k-nav-menu" class="og-k-nav-btn">
+                        <div class="og-u-bnav-div"></div>
+                        <button type="button" id="og-u-nav-menu" class="og-u-bnav-btn">
                             <i class="fa-solid fa-grid-2 text-sm"></i>
                             <span>Menu Aplikasi</span>
                         </button>
                     `;
                     dashEl.appendChild(bnav);
 
-                    bnav.querySelector('#og-k-nav-beranda').addEventListener('click', () => {
-                        closeKonsumenMenuSheet();
-                        setKonsumenNavActive('beranda');
-                        if (typeof renderDashboardContent === 'function') renderDashboardContent('home', false);
+                    bnav.querySelector('#og-u-nav-home').addEventListener('click', () => {
+                        closeUnifiedMenuSheet();
+                        setUnifiedNavActive('home');
+                        const r = typeof getEffectiveDashboardRole === 'function' ? getEffectiveDashboardRole() : 'customer';
+                        const homeTab = r === 'admin' ? 'admin-dash' : (r === 'merchant' ? 'merchant-manage' : 'home');
+                        if (typeof renderDashboardContent === 'function') renderDashboardContent(homeTab, false);
                         document.getElementById('main-content')?.scrollTo({ top: 0, behavior: 'smooth' });
                     });
-                    bnav.querySelector('#og-k-nav-menu').addEventListener('click', () => {
-                        setKonsumenNavActive('menu');
-                        openKonsumenMenuSheet();
+                    bnav.querySelector('#og-u-nav-menu').addEventListener('click', () => {
+                        setUnifiedNavActive('menu');
+                        openUnifiedMenuSheet();
                     });
                 }
 
-                if (!document.getElementById('og-konsumen-menu-sheet')) {
+                if (!document.getElementById('og-unified-menu-sheet')) {
                     const sheet = document.createElement('div');
-                    sheet.id = 'og-konsumen-menu-sheet';
-                    sheet.className = 'og-k-menu-sheet';
+                    sheet.id = 'og-unified-menu-sheet';
+                    sheet.className = 'og-u-sheet';
                     sheet.innerHTML = `
-                        <div class="og-k-menu-panel">
+                        <div class="og-u-sheet-panel">
                             <div class="flex items-center justify-between border-b border-neutral-200 pb-3 mb-3">
                                 <div>
-                                    <span class="text-[10px] font-black text-[#FF7900] uppercase block">KONSUMEN OLENGGO</span>
+                                    <span id="og-u-sheet-role" class="text-[10px] font-black text-[#FF7900] uppercase block">PUSAT PENGATURAN</span>
                                     <h3 class="text-sm font-black text-[#171717]">Menu Aplikasi</h3>
                                 </div>
-                                <button type="button" id="og-k-close-menu" class="w-8 h-8 rounded-xl bg-[#F3F3F3] text-[#171717] font-black text-base cursor-pointer">&times;</button>
+                                <button type="button" id="og-u-close-sheet" class="w-8 h-8 rounded-xl bg-[#F3F3F3] text-[#171717] font-black text-base cursor-pointer">&times;</button>
                             </div>
-                            <div id="og-k-menu-list">
-                                <button type="button" data-kmenu="profil" class="og-k-menu-row">
-                                    <div class="flex items-center gap-3">
-                                        <span class="w-9 h-9 rounded-xl bg-[#171717] text-[#FF9800] flex items-center justify-center"><i class="fa-solid fa-user text-xs"></i></span>
-                                        <div><div class="text-xs font-black text-[#171717]">Profil Saya</div><div class="text-[10px] text-neutral-500">Data identitas &amp; profil konsumen</div></div>
-                                    </div>
-                                    <i class="fa-solid fa-chevron-right text-neutral-400 text-xs"></i>
-                                </button>
-                                <button type="button" data-kmenu="akun" class="og-k-menu-row">
-                                    <div class="flex items-center gap-3">
-                                        <span class="w-9 h-9 rounded-xl bg-[#171717] text-[#FF9800] flex items-center justify-center"><i class="fa-solid fa-user-gear text-xs"></i></span>
-                                        <div><div class="text-xs font-black text-[#171717]">Pengaturan Akun</div><div class="text-[10px] text-neutral-500">Kelola informasi &amp; alamat akun</div></div>
-                                    </div>
-                                    <i class="fa-solid fa-chevron-right text-neutral-400 text-xs"></i>
-                                </button>
-                                <button type="button" data-kmenu="aplikasi" class="og-k-menu-row">
-                                    <div class="flex items-center gap-3">
-                                        <span class="w-9 h-9 rounded-xl bg-[#171717] text-[#FF9800] flex items-center justify-center"><i class="fa-solid fa-sliders text-xs"></i></span>
-                                        <div><div class="text-xs font-black text-[#171717]">Pengaturan Aplikasi</div><div class="text-[10px] text-neutral-500">Izin GPS &amp; preferensi perangkat</div></div>
-                                    </div>
-                                    <i class="fa-solid fa-chevron-right text-neutral-400 text-xs"></i>
-                                </button>
-                                <button type="button" data-kmenu="saldo" class="og-k-menu-row">
-                                    <div class="flex items-center gap-3">
-                                        <span class="w-9 h-9 rounded-xl bg-[#171717] text-[#FF9800] flex items-center justify-center"><i class="fa-solid fa-wallet text-xs"></i></span>
-                                        <div><div class="text-xs font-black text-[#171717]">Saldo dan Transaksi</div><div class="text-[10px] text-neutral-500">Cek saldo &amp; riwayat transaksi</div></div>
-                                    </div>
-                                    <i class="fa-solid fa-chevron-right text-neutral-400 text-xs"></i>
-                                </button>
-                                <button type="button" data-kmenu="notif" class="og-k-menu-row">
-                                    <div class="flex items-center gap-3">
-                                        <span class="w-9 h-9 rounded-xl bg-[#171717] text-[#FF9800] flex items-center justify-center"><i class="fa-solid fa-bell text-xs"></i></span>
-                                        <div><div class="text-xs font-black text-[#171717]">Notifikasi</div><div class="text-[10px] text-neutral-500">Lihat pemberitahuan akun</div></div>
-                                    </div>
-                                    <i class="fa-solid fa-chevron-right text-neutral-400 text-xs"></i>
-                                </button>
-                                <button type="button" data-kmenu="chat" class="og-k-menu-row">
-                                    <div class="flex items-center gap-3">
-                                        <span class="w-9 h-9 rounded-xl bg-[#171717] text-[#FF9800] flex items-center justify-center"><i class="fa-solid fa-comments text-xs"></i></span>
-                                        <div><div class="text-xs font-black text-[#171717]">Live Chat Bantuan</div><div class="text-[10px] text-neutral-500">Chat langsung dengan Admin SIMADU</div></div>
-                                    </div>
-                                    <i class="fa-solid fa-chevron-right text-neutral-400 text-xs"></i>
-                                </button>
-                                <button type="button" data-kmenu="keamanan" class="og-k-menu-row">
-                                    <div class="flex items-center gap-3">
-                                        <span class="w-9 h-9 rounded-xl bg-[#171717] text-[#FF9800] flex items-center justify-center"><i class="fa-solid fa-lock text-xs"></i></span>
-                                        <div><div class="text-xs font-black text-[#171717]">Keamanan dan Password</div><div class="text-[10px] text-neutral-500">Ubah kata sandi &amp; keamanan akun</div></div>
-                                    </div>
-                                    <i class="fa-solid fa-chevron-right text-neutral-400 text-xs"></i>
-                                </button>
-                                <button type="button" data-kmenu="info" class="og-k-menu-row">
-                                    <div class="flex items-center gap-3">
-                                        <span class="w-9 h-9 rounded-xl bg-[#171717] text-[#FF9800] flex items-center justify-center"><i class="fa-solid fa-circle-info text-xs"></i></span>
-                                        <div><div class="text-xs font-black text-[#171717]">Informasi Aplikasi</div><div class="text-[10px] text-neutral-500">OLENG GO • Kecamatan Lengkong, Sukabumi</div></div>
-                                    </div>
-                                    <i class="fa-solid fa-chevron-right text-neutral-400 text-xs"></i>
-                                </button>
-                                <button type="button" data-kmenu="keluar" class="og-k-menu-row">
-                                    <div class="flex items-center gap-3">
-                                        <span class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center"><i class="fa-solid fa-right-from-bracket text-xs"></i></span>
-                                        <div><div class="text-xs font-black text-rose-700">Keluar Akun</div><div class="text-[10px] text-neutral-500">Keluar dari sesi saat ini</div></div>
-                                    </div>
-                                    <i class="fa-solid fa-chevron-right text-neutral-400 text-xs"></i>
-                                </button>
-                            </div>
+                            <div id="og-u-sheet-items"></div>
                         </div>
                     `;
                     dashEl.appendChild(sheet);
-
-                    sheet.addEventListener('click', (e) => {
-                        if (e.target === sheet) closeKonsumenMenuSheet();
-                    });
-                    sheet.querySelector('#og-k-close-menu').addEventListener('click', () => closeKonsumenMenuSheet());
-
-                    sheet.querySelectorAll('[data-kmenu]').forEach((rowBtn) => {
-                        rowBtn.addEventListener('click', () => {
-                            const key = rowBtn.getAttribute('data-kmenu');
-                            closeKonsumenMenuSheet();
-                            if (key === 'profil') {
-                                if (typeof renderDashboardContent === 'function') renderDashboardContent('profile', true);
-                            } else if (key === 'akun' || key === 'keamanan') {
-                                if (typeof openRoleSettingsPage === 'function') openRoleSettingsPage(key === 'keamanan' ? 'sec' : 'profile');
-                                else if (typeof renderDashboardContent === 'function') renderDashboardContent('profile', true);
-                            } else if (key === 'aplikasi') {
-                                if (typeof ensureWebPermissionsFlow === 'function') ensureWebPermissionsFlow(true);
-                                if (typeof openRoleSettingsPage === 'function') openRoleSettingsPage('notif');
-                            } else if (key === 'saldo') {
-                                if (typeof openRoleSettingsPage === 'function') openRoleSettingsPage('wal');
-                                else if (typeof renderDashboardContent === 'function') renderDashboardContent('history', true);
-                            } else if (key === 'notif') {
-                                if (typeof openNotificationModal === 'function') openNotificationModal();
-                            } else if (key === 'chat') {
-                                if (typeof startPersonalChat === 'function') startPersonalChat('Admin SIMADU');
-                            } else if (key === 'info') {
-                                if (typeof showToast === 'function') showToast('OLENG GO • Kecamatan Lengkong, Sukabumi (Powered by SIMADU).', 'info');
-                            } else if (key === 'keluar') {
-                                if (typeof handleLogout === 'function') handleLogout();
-                            }
-                        });
-                    });
+                    sheet.addEventListener('click', (e) => { if (e.target === sheet) closeUnifiedMenuSheet(); });
+                    sheet.querySelector('#og-u-close-sheet').addEventListener('click', () => closeUnifiedMenuSheet());
                 }
 
                 return wrap;
             }
 
-            function setKonsumenNavActive(which) {
-                const bBtn = document.getElementById('og-k-nav-beranda');
-                const mBtn = document.getElementById('og-k-nav-menu');
-                if (bBtn) bBtn.classList.toggle('is-active', which === 'beranda');
-                if (mBtn) mBtn.classList.toggle('is-active', which === 'menu');
+            function setUnifiedNavActive(which) {
+                document.getElementById('og-u-nav-home')?.classList.toggle('is-active', which === 'home');
+                document.getElementById('og-u-nav-menu')?.classList.toggle('is-active', which === 'menu');
             }
 
-            function openKonsumenMenuSheet() {
-                document.getElementById('og-konsumen-menu-sheet')?.classList.add('is-open');
+            function openUnifiedMenuSheet() {
+                const sheet = document.getElementById('og-unified-menu-sheet');
+                const box = document.getElementById('og-u-sheet-items');
+                const roleLbl = document.getElementById('og-u-sheet-role');
+                if (!sheet || !box || !currentUser) return;
+                const r = typeof getEffectiveDashboardRole === 'function' ? getEffectiveDashboardRole() : 'customer';
+                if (roleLbl) roleLbl.textContent = `MENU APLIKASI • ${r.toUpperCase()}`;
+
+                const defs = r === 'admin'
+                    ? [
+                        { id: 'profil', title: 'Profil Admin & Keamanan', sub: 'Data akun, password, OTP & log aktivitas', icon: 'fa-user-shield', action: () => openRoleSettingsPage('profil') },
+                        { id: 'users', title: 'Pengaturan Pengguna & Multi-Role', sub: 'Kelola konsumen, driver, toko & status role', icon: 'fa-users-gear', action: () => openRoleSettingsPage('users') },
+                        { id: 'tarif', title: 'Pengaturan Tarif, Komisi & Saldo', sub: 'Tarif ojek/makanan, deposit & laporan nyata', icon: 'fa-tags', action: () => openRoleSettingsPage('tarif') },
+                        { id: 'banner', title: 'Banner & Informasi Aplikasi', sub: 'Perbarui banner promosi & sistem OLENG GO', icon: 'fa-image', action: () => renderDashboardContent('admin-banner', true) },
+                        { id: 'logout', title: 'Keluar Akun', sub: 'Logout dari sesi saat ini', icon: 'fa-right-from-bracket', action: () => handleLogout() }
+                    ]
+                    : r === 'merchant'
+                        ? [
+                            { id: 'profil', title: 'Profil Toko & Status Operasional', sub: 'Nama toko, alamat, jam buka & status toko', icon: 'fa-store', action: () => openRoleSettingsPage('profil') },
+                            { id: 'menu', title: 'Kelola Menu & Pesanan', sub: 'Tambah/edit produk & proses pesanan masuk', icon: 'fa-utensils', action: () => renderDashboardContent('merchant-manage', true) },
+                            { id: 'keuangan', title: 'Saldo, Deposit & Laporan Penjualan', sub: 'Cek saldo, deposit & rekap penjualan', icon: 'fa-wallet', action: () => openRoleSettingsPage('keuangan') },
+                            { id: 'bantuan', title: 'Chat & Bantuan Mitra', sub: 'Hubungi Admin atau buka Live Chat', icon: 'fa-headset', action: () => switchView('chat', false) },
+                            { id: 'logout', title: 'Keluar Akun', sub: 'Logout dari sesi saat ini', icon: 'fa-right-from-bracket', action: () => handleLogout() }
+                        ]
+                        : r === 'driver'
+                            ? [
+                                { id: 'profil', title: 'Profil Driver & Status Kerja', sub: 'Identitas driver, status Online/Offline & keamanan', icon: 'fa-id-badge', action: () => openRoleSettingsPage('akun') },
+                                { id: 'kendaraan', title: 'Data Kendaraan, GPS & Peta', sub: 'Kendaraan, nomor polisi & lokasi GPS', icon: 'fa-motorcycle', action: () => openRoleSettingsPage('kendaraan') },
+                                { id: 'pendapatan', title: 'Saldo, Deposit & Pendapatan', sub: 'Saldo tersedia, potongan komisi & laporan', icon: 'fa-coins', action: () => openRoleSettingsPage('pendapatan') },
+                                { id: 'riwayat', title: 'Riwayat Perjalanan & Chat', sub: 'Riwayat selesai/batal & ruang chat', icon: 'fa-clock-rotate-left', action: () => renderDashboardContent('history', true) },
+                                { id: 'logout', title: 'Keluar Akun', sub: 'Logout dari sesi saat ini', icon: 'fa-right-from-bracket', action: () => handleLogout() }
+                            ]
+                            : [
+                                { id: 'profil', title: 'Profil Saya & Pengaturan Akun', sub: 'Nama, nomor HP, alamat tersimpan & keamanan', icon: 'fa-user', action: () => openRoleSettingsPage('profile') },
+                                { id: 'notif', title: 'Pengaturan Notifikasi & GPS', sub: 'Izin lokasi GPS & preferensi notifikasi', icon: 'fa-bell', action: () => { if (typeof ensureWebPermissionsFlow === 'function') ensureWebPermissionsFlow(true); } },
+                                { id: 'riwayat', title: 'Saldo, Riwayat & Pesanan', sub: 'Cek riwayat pesanan & transaksi', icon: 'fa-receipt', action: () => renderDashboardContent('history', true) },
+                                { id: 'chat', title: 'Bantuan & Live Chat', sub: 'Chat langsung dengan Admin SIMADU', icon: 'fa-comments', action: () => startPersonalChat('Admin SIMADU') },
+                                { id: 'logout', title: 'Keluar Akun', sub: 'Logout dari sesi saat ini', icon: 'fa-right-from-bracket', action: () => handleLogout() }
+                            ];
+
+                box.innerHTML = defs.map(d => `
+                    <button type="button" data-uact="${d.id}" class="og-u-menu-item">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-9 h-9 rounded-xl bg-[#171717] text-[#FF9800] flex items-center justify-center shrink-0">
+                                <i class="fa-solid ${d.icon} text-xs"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-black text-[#171717] truncate">${d.title}</div>
+                                <div class="text-[10px] text-neutral-500 truncate">${d.sub}</div>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-neutral-400 text-xs shrink-0"></i>
+                    </button>
+                `).join('');
+
+                box.querySelectorAll('[data-uact]').forEach((btn, idx) => {
+                    btn.addEventListener('click', () => {
+                        closeUnifiedMenuSheet();
+                        if (defs[idx] && typeof defs[idx].action === 'function') defs[idx].action();
+                    });
+                });
+
+                sheet.classList.add('is-open');
             }
 
-            function closeKonsumenMenuSheet() {
-                document.getElementById('og-konsumen-menu-sheet')?.classList.remove('is-open');
-                setKonsumenNavActive('beranda');
+            function closeUnifiedMenuSheet() {
+                document.getElementById('og-unified-menu-sheet')?.classList.remove('is-open');
+                setUnifiedNavActive('home');
             }
 
-            function syncKonsumenRevampUI() {
-                const wrap = ensureKonsumenDOM();
-                const bnav = document.getElementById('og-konsumen-bottom-nav');
-                const activeKonsumen = typeof isKonsumenActiveView === 'function' && isKonsumenActiveView();
-                const onHomeTab = activeKonsumen && (typeof currentSubTab === 'undefined' || currentSubTab === 'home');
+            function isOnHomeDashboardTab(role) {
+                if (typeof currentSubTab === 'undefined') return true;
+                if (role === 'admin') return currentSubTab === 'admin-dash' || currentSubTab === 'home';
+                if (role === 'merchant') return currentSubTab === 'merchant-manage' || currentSubTab === 'home';
+                return currentSubTab === 'home';
+            }
 
-                document.body.classList.toggle('og-konsumen-active', Boolean(onHomeTab));
-                if (bnav) bnav.classList.toggle('hidden', !activeKonsumen);
-                if (!activeKonsumen) closeKonsumenMenuSheet();
-                if (!wrap || !onHomeTab || !currentUser) return;
+            function syncUnifiedDashboardUI() {
+                const wrap = ensureUnifiedDOM();
+                const bnav = document.getElementById('og-unified-bnav');
+                if (!currentUser) {
+                    document.body.classList.remove('og-unified-active');
+                    if (bnav) bnav.classList.add('hidden');
+                    closeUnifiedMenuSheet();
+                    return;
+                }
 
-                const avEl = wrap.querySelector('#og-k-avatar');
-                const nmEl = wrap.querySelector('#og-k-user-name');
-                const phEl = wrap.querySelector('#og-k-user-phone');
-                const banEl = wrap.querySelector('#og-k-banner-img');
-                if (avEl) avEl.src = currentUser.photo || './olengorange2.png';
-                if (nmEl) nmEl.textContent = currentUser.name || 'Konsumen OLENGGO';
-                if (phEl) phEl.textContent = currentUser.phone || 'Kec. Lengkong, Sukabumi';
-                if (banEl && typeof getSyncedMainBanner === 'function') banEl.src = getSyncedMainBanner();
+                const r = typeof getEffectiveDashboardRole === 'function' ? getEffectiveDashboardRole() : 'customer';
+                const onHome = isOnHomeDashboardTab(r);
+                document.body.classList.toggle('og-unified-active', Boolean(onHome));
+                if (bnav) bnav.classList.remove('hidden');
+                if (!wrap || !onHome) return;
 
+                const av = wrap.querySelector('#og-u-avatar');
+                const chip = wrap.querySelector('#og-u-role-chip');
+                const nm = wrap.querySelector('#og-u-name');
+                const ph = wrap.querySelector('#og-u-phone');
+                if (av) av.src = currentUser.photo || './olengorange2.png';
+                if (chip) chip.textContent = r === 'admin' ? 'ADMIN MASTER' : (r === 'merchant' ? 'MITRA TOKO' : (r === 'driver' ? 'DRIVER' : 'KONSUMEN'));
+                if (nm) nm.textContent = currentUser.name || 'Pengguna OLENGGO';
+                if (ph) ph.textContent = currentUser.phone || 'Kec. Lengkong, Sukabumi';
+
+                const searchWrap = wrap.querySelector('#og-u-search-wrap');
+                const searchInp = wrap.querySelector('#og-u-search-input');
+                const bannerWrap = wrap.querySelector('#og-u-banner-wrap');
+                const bannerImg = wrap.querySelector('#og-u-banner-img');
+                const statusStrip = wrap.querySelector('#og-u-status-strip');
+                const statusText = wrap.querySelector('#og-u-status-text');
+                const gridArea = wrap.querySelector('#og-u-grid-area');
+                const mapTitle = wrap.querySelector('#og-u-map-title');
+                const bottomTitle = wrap.querySelector('#og-u-bottom-title');
+                const bottomLink = wrap.querySelector('#og-u-bottom-link');
+                const bottomBody = wrap.querySelector('#og-u-bottom-body');
+
+                if (bannerImg && typeof getSyncedMainBanner === 'function') bannerImg.src = getSyncedMainBanner();
                 if (typeof updateHomeHeaderBadgesOnly === 'function') updateHomeHeaderBadgesOnly();
 
-                const ordBox = wrap.querySelector('#og-k-active-orders-box');
-                if (ordBox) {
-                    const allOrders = typeof getAccountOrders === 'function' ? getAccountOrders() : [];
-                    const activeOrders = allOrders.filter(o => {
+                const orders = typeof getAccountOrders === 'function' ? getAccountOrders() : [];
+
+                if (r === 'customer') {
+                    if (searchWrap) searchWrap.classList.remove('hidden');
+                    if (searchInp) searchInp.placeholder = 'Cari layanan, kuliner, atau barang di Lengkong...';
+                    if (bannerWrap) bannerWrap.classList.remove('hidden');
+                    if (statusStrip) statusStrip.classList.add('hidden');
+                    gridArea.className = 'og-u-grid-2x2';
+                    gridArea.innerHTML = `
+                        <button type="button" id="og-u-k-ojek" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-motorcycle"></i></div><span class="og-u-tile-label">PESAN OJEK</span></button>
+                        <button type="button" id="og-u-k-food" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-utensils"></i></div><span class="og-u-tile-label">PESAN MAKANAN</span></button>
+                        <button type="button" id="og-u-k-market" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-bag-shopping"></i></div><span class="og-u-tile-label">OLENG MARKET</span></button>
+                        <button type="button" id="og-u-k-hist" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-clock-rotate-left"></i></div><span class="og-u-tile-label">RIWAYAT</span></button>
+                    `;
+                    gridArea.querySelector('#og-u-k-ojek').addEventListener('click', () => renderDashboardContent('ojek', true));
+                    gridArea.querySelector('#og-u-k-food').addEventListener('click', () => renderDashboardContent('food', true));
+                    gridArea.querySelector('#og-u-k-market').addEventListener('click', () => renderDashboardContent('market', true));
+                    gridArea.querySelector('#og-u-k-hist').addEventListener('click', () => renderDashboardContent('history', true));
+
+                    if (mapTitle) mapTitle.innerHTML = '<i class="fa-solid fa-map-location-dot text-[#FF7900] mr-1"></i> Peta dan Lokasi Terkini';
+                    if (bottomTitle) bottomTitle.innerHTML = '<i class="fa-solid fa-clipboard-list text-[#FF7900] mr-1"></i> Pesanan Aktif';
+                    if (bottomLink) { bottomLink.textContent = 'Lihat Semua >'; bottomLink.onclick = () => renderDashboardContent('history', true); }
+
+                    const activeOrd = orders.filter(o => {
                         const st = typeof normalizeOrderStatusCode === 'function' ? normalizeOrderStatusCode(o.status) : String(o.status || '');
                         return st !== 'completed' && st !== 'cancelled';
                     });
-                    if (!activeOrders.length) {
-                        ordBox.innerHTML = `<div class="text-xs text-neutral-600 font-medium">Belum ada pesanan aktif saat ini.</div>`;
-                    } else {
-                        ordBox.innerHTML = activeOrders.slice(0, 3).map(o => {
-                            const stCode = typeof normalizeOrderStatusCode === 'function' ? normalizeOrderStatusCode(o.status) : String(o.status || 'aktif');
-                            const stLabel = typeof getOrderStatusLabel === 'function' ? getOrderStatusLabel(stCode) : stCode;
-                            return `
-                                <div onclick="renderDashboardContent('history', true)" class="p-2.5 rounded-2xl bg-[#F3F3F3] border border-neutral-200 flex items-center justify-between gap-2 cursor-pointer">
-                                    <div class="min-w-0">
-                                        <div class="text-xs font-black text-[#171717] truncate">${o.id} • ${o.merchant || 'Layanan'}</div>
-                                        <div class="text-[11px] text-neutral-600 truncate">${o.items || o.dest || ''}</div>
-                                    </div>
-                                    <span class="px-2.5 py-1 rounded-xl bg-[#FF7900] text-white text-[10px] font-black shrink-0">${stLabel}</span>
-                                </div>
-                            `;
-                        }).join('');
+                    if (bottomBody) {
+                        bottomBody.innerHTML = !activeOrd.length
+                            ? '<div class="text-xs text-neutral-600">Belum ada pesanan aktif saat ini.</div>'
+                            : activeOrd.slice(0, 3).map(o => `<div onclick="renderDashboardContent('history', true)" class="p-2.5 rounded-2xl bg-[#F3F3F3] border flex justify-between items-center gap-2 cursor-pointer"><div class="min-w-0"><div class="text-xs font-black text-[#171717] truncate">${o.id} • ${o.merchant || 'Layanan'}</div><div class="text-[10px] text-neutral-600 truncate">${o.items || ''}</div></div><span class="px-2 py-0.5 rounded-lg bg-[#FF7900] text-white text-[10px] font-black shrink-0">${typeof getOrderStatusLabel === 'function' ? getOrderStatusLabel(o.status) : o.status}</span></div>`).join('');
                     }
+                } else if (r === 'merchant') {
+                    const mrc = (db.merchants || []).find(m => String(m.accountId || '').toUpperCase() !== ADMIN_OWN_STORE_ID && String(m.whatsapp || '') === String(currentUser.phone || '')) || (db.merchants || [])[0];
+                    if (searchWrap) searchWrap.classList.remove('hidden');
+                    if (searchInp) searchInp.placeholder = 'Cari pesanan masuk atau menu toko...';
+                    if (bannerWrap) bannerWrap.classList.remove('hidden');
+                    if (statusStrip) statusStrip.classList.remove('hidden');
+                    if (statusText) statusText.textContent = `${(mrc && mrc.status) || 'Buka'} • ${mrc ? (mrc.address || 'Lengkong, Sukabumi') : 'Lengkong, Sukabumi'}`;
+
+                    gridArea.className = 'og-u-grid-2x2';
+                    gridArea.innerHTML = `
+                        <button type="button" id="og-u-m-ord" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-bell-concierge"></i></div><span class="og-u-tile-label">PESANAN MASUK</span></button>
+                        <button type="button" id="og-u-m-menu" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-utensils"></i></div><span class="og-u-tile-label">KELOLA MENU</span></button>
+                        <button type="button" id="og-u-m-bal" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-wallet"></i></div><span class="og-u-tile-label">SALDO TOKO</span></button>
+                        <button type="button" id="og-u-m-rep" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-chart-line"></i></div><span class="og-u-tile-label">LAPORAN PENJUALAN</span></button>
+                    `;
+                    gridArea.querySelector('#og-u-m-ord').addEventListener('click', () => renderDashboardContent('history', true));
+                    gridArea.querySelector('#og-u-m-menu').addEventListener('click', () => renderDashboardContent('merchant-manage', true));
+                    gridArea.querySelector('#og-u-m-bal').addEventListener('click', () => openRoleSettingsPage('keuangan'));
+                    gridArea.querySelector('#og-u-m-rep').addEventListener('click', () => openRoleSettingsPage('keuangan'));
+
+                    if (mapTitle) mapTitle.innerHTML = '<i class="fa-solid fa-location-dot text-[#FF7900] mr-1"></i> Lokasi Toko';
+                    if (bottomTitle) bottomTitle.innerHTML = '<i class="fa-solid fa-wallet text-[#FF7900] mr-1"></i> Ringkasan Saldo Toko';
+                    if (bottomLink) { bottomLink.textContent = 'Detail >'; bottomLink.onclick = () => openRoleSettingsPage('keuangan'); }
+                    const balNum = typeof getProfileSyncedBalance === 'function' ? getProfileSyncedBalance() : Number(mrc?.balance || 0);
+                    if (bottomBody) bottomBody.innerHTML = `<div class="flex items-center justify-between"><div><span class="text-[10px] text-neutral-500 block">Saldo Tersedia</span><b class="text-sm font-black text-[#FF7900]">Rp ${Number(balNum || 0).toLocaleString('id-ID')}</b></div><button type="button" onclick="goToAdminTopUpChat()" class="px-3 py-1.5 rounded-xl bg-[#FF7900] text-white text-[11px] font-black cursor-pointer">Top Up</button></div>`;
+                } else if (r === 'driver') {
+                    const drv = (db.drivers || []).find(d => String(d.phone || '') === String(currentUser.phone || '') || String(d.name || '').toLowerCase() === String(currentUser.name || '').toLowerCase()) || (db.drivers || [])[0];
+                    if (searchWrap) searchWrap.classList.remove('hidden');
+                    if (searchInp) searchInp.placeholder = 'Cari lokasi, pesanan, atau tujuan...';
+                    if (bannerWrap) bannerWrap.classList.add('hidden');
+                    if (statusStrip) statusStrip.classList.remove('hidden');
+                    if (statusText) statusText.textContent = `${(drv && drv.status) || 'Online'} • GPS ${devicePermissionsStatus.gps || 'aktif'}`;
+
+                    gridArea.className = 'og-u-grid-2x2';
+                    gridArea.innerHTML = `
+                        <button type="button" id="og-u-d-ord" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-motorcycle"></i></div><span class="og-u-tile-label">PESANAN MASUK</span></button>
+                        <button type="button" id="og-u-d-gps" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-location-crosshairs"></i></div><span class="og-u-tile-label">GPS &amp; PETA</span></button>
+                        <button type="button" id="og-u-d-bal" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-wallet"></i></div><span class="og-u-tile-label">SALDO &amp; DEPOSIT</span></button>
+                        <button type="button" id="og-u-d-inc" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-coins"></i></div><span class="og-u-tile-label">PENDAPATAN</span></button>
+                    `;
+                    gridArea.querySelector('#og-u-d-ord').addEventListener('click', () => renderDashboardContent('history', true));
+                    gridArea.querySelector('#og-u-d-gps').addEventListener('click', () => openFullscreenMap('ojek'));
+                    gridArea.querySelector('#og-u-d-bal').addEventListener('click', () => openRoleSettingsPage('pendapatan'));
+                    gridArea.querySelector('#og-u-d-inc').addEventListener('click', () => openRoleSettingsPage('pendapatan'));
+
+                    if (mapTitle) mapTitle.innerHTML = '<i class="fa-solid fa-route text-[#FF7900] mr-1"></i> Peta dan Lokasi Driver';
+                    if (bottomTitle) bottomTitle.innerHTML = '<i class="fa-solid fa-clock-rotate-left text-[#FF7900] mr-1"></i> Riwayat Perjalanan';
+                    if (bottomLink) { bottomLink.textContent = 'Lihat Semua >'; bottomLink.onclick = () => renderDashboardContent('history', true); }
+                    const latestOrd = orders[0];
+                    if (bottomBody) {
+                        bottomBody.innerHTML = latestOrd
+                            ? `<div onclick="renderDashboardContent('history', true)" class="p-2.5 rounded-2xl bg-[#F3F3F3] border flex justify-between items-center cursor-pointer"><div><b class="text-xs text-[#171717]">${latestOrd.id}</b><span class="block text-[10px] text-neutral-600">${latestOrd.items || ''}</span></div><span class="text-[10px] font-black text-[#FF7900]">${typeof getOrderStatusLabel === 'function' ? getOrderStatusLabel(latestOrd.status) : latestOrd.status}</span></div>`
+                            : '<div class="text-xs text-neutral-600">Belum ada riwayat perjalanan saat ini.</div>';
+                    }
+                } else {
+                    if (searchWrap) searchWrap.classList.remove('hidden');
+                    if (searchInp) searchInp.placeholder = 'Cari menu atau fitur pengelolaan...';
+                    if (bannerWrap) bannerWrap.classList.add('hidden');
+                    if (statusStrip) statusStrip.classList.add('hidden');
+
+                    gridArea.className = 'og-u-grid-admin';
+                    gridArea.innerHTML = `
+                        <button type="button" id="og-u-a-usr" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-users"></i></div><span class="og-u-tile-label">Kelola Pengguna</span></button>
+                        <button type="button" id="og-u-a-drv" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-motorcycle"></i></div><span class="og-u-tile-label">Kelola Driver</span></button>
+                        <button type="button" id="og-u-a-mrc" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-store"></i></div><span class="og-u-tile-label">Kelola Toko</span></button>
+                        <button type="button" id="og-u-a-fin" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-coins"></i></div><span class="og-u-tile-label">Keuangan</span></button>
+                        <button type="button" id="og-u-a-rep" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-chart-pie"></i></div><span class="og-u-tile-label">Laporan &amp; Analisis</span></button>
+                        <button type="button" id="og-u-a-sys" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-sliders"></i></div><span class="og-u-tile-label">Pengaturan Sistem</span></button>
+                        <button type="button" id="og-u-a-ntf" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-bullhorn"></i></div><span class="og-u-tile-label">Notifikasi</span></button>
+                        <button type="button" id="og-u-a-sec" class="og-u-tile"><div class="og-u-tile-icon"><i class="fa-solid fa-shield-halved"></i></div><span class="og-u-tile-label">Keamanan</span></button>
+                    `;
+                    gridArea.querySelector('#og-u-a-usr').addEventListener('click', () => renderDashboardContent('admin-users', true));
+                    gridArea.querySelector('#og-u-a-drv').addEventListener('click', () => renderDashboardContent('admin-drivers', true));
+                    gridArea.querySelector('#og-u-a-mrc').addEventListener('click', () => renderDashboardContent('admin-stores', true));
+                    gridArea.querySelector('#og-u-a-fin').addEventListener('click', () => openRoleSettingsPage('saldo'));
+                    gridArea.querySelector('#og-u-a-rep').addEventListener('click', () => openRoleSettingsPage('laporan'));
+                    gridArea.querySelector('#og-u-a-sys').addEventListener('click', () => openRoleSettingsPage('tarif'));
+                    gridArea.querySelector('#og-u-a-ntf').addEventListener('click', () => openNotificationModal());
+                    gridArea.querySelector('#og-u-a-sec').addEventListener('click', () => openRoleSettingsPage('keamanan'));
+
+                    if (mapTitle) mapTitle.innerHTML = '<i class="fa-solid fa-radar text-[#FF7900] mr-1"></i> Peta Monitoring';
+                    if (bottomTitle) bottomTitle.innerHTML = '<i class="fa-solid fa-chart-simple text-[#FF7900] mr-1"></i> Ringkasan Sistem';
+                    if (bottomLink) { bottomLink.textContent = 'Lihat Detail >'; bottomLink.onclick = () => openRoleSettingsPage('laporan'); }
+                    const totalTx = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+                    if (bottomBody) bottomBody.innerHTML = `<div class="flex items-center justify-between"><div><span class="text-[10px] text-neutral-500 block">Total Transaksi Tercatat</span><b class="text-sm font-black text-[#FF7900]">Rp ${Number(totalTx || 0).toLocaleString('id-ID')}</b></div><span class="text-[10px] font-bold text-neutral-700">${orders.length} Order • ${(db.users || []).length} Akun</span></div>`;
                 }
 
                 if (typeof initHomeMap === 'function') setTimeout(initHomeMap, 120);
             }
 
-            const origEnterDash = window.enterDashboard;
-            if (typeof origEnterDash === 'function') {
+            const origEnter = window.enterDashboard;
+            if (typeof origEnter === 'function') {
                 window.enterDashboard = function (preserveSavedTab = false) {
-                    origEnterDash(preserveSavedTab);
-                    syncKonsumenRevampUI();
+                    origEnter(preserveSavedTab);
+                    syncUnifiedDashboardUI();
                 };
             }
 
-            const origAdminSwitch = window.adminSwitchViewMode;
-            if (typeof origAdminSwitch === 'function') {
+            const origSwitch = window.adminSwitchViewMode;
+            if (typeof origSwitch === 'function') {
                 window.adminSwitchViewMode = function (mode) {
-                    origAdminSwitch(mode);
-                    syncKonsumenRevampUI();
+                    origSwitch(mode);
+                    syncUnifiedDashboardUI();
                 };
             }
 
@@ -4517,20 +4432,22 @@
             if (typeof origRenderDash === 'function') {
                 window.renderDashboardContent = function (tab, recordHistory = true) {
                     origRenderDash(tab, recordHistory);
-                    syncKonsumenRevampUI();
+                    syncUnifiedDashboardUI();
                 };
             }
 
-            const origRenderHome = window.renderCustomerHome;
-            if (typeof origRenderHome === 'function') {
-                window.renderCustomerHome = function (c) {
-                    origRenderHome(c);
-                    syncKonsumenRevampUI();
-                };
+            for (const fn of ['renderCustomerHome', 'renderAdminDash', 'renderMerchantManage']) {
+                const orig = window[fn];
+                if (typeof orig === 'function') {
+                    window[fn] = function (c) {
+                        orig(c);
+                        syncUnifiedDashboardUI();
+                    };
+                }
             }
 
             document.addEventListener('DOMContentLoaded', () => {
-                setTimeout(syncKonsumenRevampUI, 180);
+                setTimeout(syncUnifiedDashboardUI, 180);
             });
         })();
     </script>
