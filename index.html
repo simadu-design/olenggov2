@@ -3158,17 +3158,44 @@
             if (syncCurrentUserDriverGPS) homeUserMarker = L.marker(userCurrentLatLng, { icon: createDriverMarkerIcon('LOKASI SAYA') }).addTo(targetMap).bindPopup('<b>Posisi GPS Anda</b>');
         }
 
+        let homeLayerGroup = null;
+
         function initHomeMap() {
             const mapEl = document.getElementById('og-unified-map') || document.getElementById('map');
-            if (!mapEl) return;
-            if (mapInstance) mapInstance.remove();
+            if (!mapEl || typeof L === 'undefined') return;
+
+            if (mapInstance && mapInstance._container === mapEl) {
+                mapInstance.setView(currentMapCenter || userCurrentLatLng, currentMapZoom, { animate: false });
+                if (homeLayerGroup) {
+                    homeLayerGroup.clearLayers();
+                }
+                plotAllMerchantsAndDrivers(homeLayerGroup || mapInstance, true);
+                setTimeout(() => { try { mapInstance && mapInstance.invalidateSize(); } catch (e) {} }, 120);
+                return;
+            }
+
+            if (mapInstance) {
+                try { currentMapZoom = mapInstance.getZoom(); currentMapCenter = mapInstance.getCenter(); } catch (e) {}
+                try { mapInstance.remove(); } catch (e) {}
+                mapInstance = null;
+            }
+
             mapInstance = L.map(mapEl.id, { zoomControl: true, minZoom: 5, maxZoom: 19 }).setView(currentMapCenter || userCurrentLatLng, currentMapZoom);
             getBaseTileLayerForMode().addTo(mapInstance);
             attachMapOverlayControls(mapEl.id, 'home', false);
-            plotAllMerchantsAndDrivers(mapInstance, true);
-            mapInstance.on('zoomend', () => { if (mapInstance) { currentMapZoom = mapInstance.getZoom(); localStorage.setItem('oleng_map_zoom', String(currentMapZoom)); } });
-            mapInstance.on('moveend', () => { if (mapInstance) currentMapCenter = mapInstance.getCenter(); });
-            setTimeout(() => { if (mapInstance) mapInstance.invalidateSize(); }, 350);
+            homeLayerGroup = L.layerGroup().addTo(mapInstance);
+            plotAllMerchantsAndDrivers(homeLayerGroup, true);
+
+            mapInstance.on('zoomend', () => {
+                if (mapInstance) {
+                    currentMapZoom = mapInstance.getZoom();
+                    localStorage.setItem('oleng_map_zoom', String(currentMapZoom));
+                }
+            });
+            mapInstance.on('moveend', () => {
+                if (mapInstance) currentMapCenter = mapInstance.getCenter();
+            });
+            setTimeout(() => { try { mapInstance && mapInstance.invalidateSize(); } catch (e) {} }, 250);
         }
 
         function recenterHomeMapToAccurateGPS() {
