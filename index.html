@@ -1276,7 +1276,7 @@
 
         let isSyncingNow = false, realtimeChannel = null, activeIncomingChatId = null, hasPendingMediaSelection = false;
         let mapLayerMode = localStorage.getItem('oleng_map_layer_mode') || 'street';
-        let currentMapZoom = Number(localStorage.getItem('oleng_map_zoom') || 15);
+        let currentMapZoom = Number(localStorage.getItem('oleng_map_zoom') || 17);
         let currentMapCenter = null, gpsWatchId = null, homeUserMarker = null;
         let readChatIds = JSON.parse(localStorage.getItem('oleng_read_chat_ids') || '[]');
         let readNotifIds = JSON.parse(localStorage.getItem('oleng_read_notif_ids') || '[]');
@@ -1386,10 +1386,75 @@
             triggerSystemBackgroundNotification(title, body);
         }
 
+        const LENGKONG_DETAIL_POIS = [
+            { name: "Masjid Agung Lengkong", cat: "Masjid", lat: -7.1239, lng: 106.8462 },
+            { name: "Pasar Rakyat Lengkong", cat: "Pasar", lat: -7.1264, lng: 106.8488 },
+            { name: "Alun-Alun Lengkong", cat: "Taman", lat: -7.1235, lng: 106.8458 },
+            { name: "Puskesmas Lengkong", cat: "Kesehatan", lat: -7.1248, lng: 106.8471 },
+            { name: "SDN / SMPN Lengkong", cat: "Sekolah", lat: -7.1229, lng: 106.8469 }
+        ];
+
         function getBaseTileLayerForMode() {
-            return mapLayerMode === 'satellite'
-                ? L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, minZoom: 5, attribution: 'Tiles &copy; Esri' })
-                : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, minZoom: 5, attribution: '&copy; OpenStreetMap' });
+            if (mapLayerMode === 'satellite') {
+                return L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, minZoom: 5, attribution: 'Tiles &copy; Esri' });
+            }
+            const voyager = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                subdomains: 'abcd',
+                maxZoom: 19,
+                minZoom: 5,
+                attribution: '&copy; OpenStreetMap &copy; CARTO'
+            });
+            const osmFallback = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                minZoom: 5,
+                attribution: '&copy; OpenStreetMap'
+            });
+            voyager.on('tileerror', () => {
+                try {
+                    if (mapInstance && !mapInstance.hasLayer(osmFallback)) osmFallback.addTo(mapInstance);
+                } catch (e) {}
+            });
+            return voyager;
+        }
+
+        function createDetailPoiIcon(poi) {
+            const iconMap = {
+                Masjid: "fa-mosque",
+                Pasar: "fa-shop",
+                Taman: "fa-tree",
+                Kesehatan: "fa-kit-medical",
+                Sekolah: "fa-school"
+            };
+            const faIcon = iconMap[poi.cat] || "fa-location-dot";
+            return L.divIcon({
+                className: "oleng-detail-poi",
+                html: `<div style="display:flex;align-items:center;gap:4px;transform:translate(-50%,-50%);white-space:nowrap;">
+                    <span style="background:#ffffff;color:#171717;border:1.5px solid #FF7900;width:20px;height:20px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;box-shadow:0 1px 4px rgba(0,0,0,.25);"><i class="fa-solid ${faIcon}"></i></span>
+                    <span style="background:rgba(255,255,255,0.92);color:#171717;font-size:9px;font-weight:800;padding:1px 5px;border-radius:6px;border:1px solid #e5e7eb;box-shadow:0 1px 3px rgba(0,0,0,.15);">${poi.name}</span>
+                </div>`,
+                iconSize: [120, 22],
+                iconAnchor: [60, 11]
+            });
+        }
+
+        function attachDetailPoiLayer(targetMap) {
+            if (!targetMap || typeof L === "undefined") return;
+            const poiGroup = L.layerGroup();
+            LENGKONG_DETAIL_POIS.forEach(poi => {
+                L.marker([poi.lat, poi.lng], { icon: createDetailPoiIcon(poi), interactive: true })
+                    .addTo(poiGroup)
+                    .bindPopup(`<b>${poi.name}</b><br>${poi.cat} • Lengkong`);
+            });
+            const syncVisibility = () => {
+                const z = typeof targetMap.getZoom === "function" ? targetMap.getZoom() : 16;
+                if (z >= 15) {
+                    if (!targetMap.hasLayer(poiGroup)) poiGroup.addTo(targetMap);
+                } else if (targetMap.hasLayer(poiGroup)) {
+                    targetMap.removeLayer(poiGroup);
+                }
+            };
+            targetMap.on("zoomend", syncVisibility);
+            syncVisibility();
         }
 
         function attachMapOverlayControls(mapDomId, mapKey, showGpsBtn = false) {
@@ -3277,7 +3342,7 @@
             getBaseTileLayerForMode().addTo(mapInstance);
             attachMapOverlayControls(mapEl.id, 'home', false);
             homeLayerGroup = L.layerGroup().addTo(mapInstance);
-            plotAllMerchantsAndDrivers(homeLayerGroup, true);
+            plotAllMerchantsAndDrivers(homeLayerGroup, true); attachDetailPoiLayer(mapInstance);
             mapInstance.on('zoomend', () => { if (mapInstance) { currentMapZoom = mapInstance.getZoom(); localStorage.setItem('oleng_map_zoom', String(currentMapZoom)); } });
             mapInstance.on('moveend', () => { if (mapInstance) currentMapCenter = mapInstance.getCenter(); });
             setTimeout(() => { try { mapInstance && mapInstance.invalidateSize(); } catch (e) {} }, 250);
