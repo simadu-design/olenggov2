@@ -670,12 +670,14 @@
             return merged;
         }
 
+        window.customQrisImage = window.customQrisImage || null;
         function getSyncedQrisImage() {
-            const latestDB = JSON.parse(localStorage.getItem('oleng_go_db') || 'null') || db;
+            const latestDB = JSON.parse(localStorage.getItem('oleng_go_db') || 'null') || (typeof db !== 'undefined' ? db : null);
             const savedQris = latestDB?.qrisImage || localStorage.getItem('oleng_global_qris') || '';
             const isOldMascot = !savedQris || savedQris.includes('olengorange2.png') || savedQris.includes('icon-512.png');
-            const synced = isOldMascot ? DEFAULT_QRIS_IMAGE : savedQris;
-            customQrisImage = synced;
+            const fallbackQris = (typeof DEFAULT_QRIS_IMAGE !== 'undefined') ? DEFAULT_QRIS_IMAGE : './qrisoleng.png';
+            const synced = isOldMascot ? fallbackQris : savedQris;
+            window.customQrisImage = synced;
             if (typeof db !== 'undefined' && db) db.qrisImage = synced;
             localStorage.setItem('oleng_global_qris', synced);
             return synced;
@@ -1739,7 +1741,7 @@
         db.mainBanner = customMainBanner;
         localStorage.setItem('oleng_global_banner', customMainBanner);
 
-        let customQrisImage = getSyncedQrisImage();
+        let customQrisImage = window.customQrisImage || getSyncedQrisImage();
         db.qrisImage = customQrisImage;
         localStorage.setItem('oleng_global_qris', customQrisImage);
 
@@ -3001,7 +3003,7 @@
                 hasPendingMediaSelection = true;
                 const folderMap = { photo: 'stores', banner: 'banners', food: 'foods', user: 'avatars', qris: 'qris' };
                 const mediaUrl = await uploadMediaFileToStorageOrFallback(file, folderMap[type] || 'general', type === 'banner' ? 600 : 420, 0.75);
-                if (type === 'photo') tempStorePhoto = mediaUrl; else if (type === 'banner') tempStoreBanner = mediaUrl; else if (type === 'food') tempNewFoodPhoto = mediaUrl; else if (type === 'user') tempUserProfilePhoto = mediaUrl; else if (type === 'qris') customQrisImage = mediaUrl;
+                if (type === 'photo') tempStorePhoto = mediaUrl; else if (type === 'banner') tempStoreBanner = mediaUrl; else if (type === 'food') tempNewFoodPhoto = mediaUrl; else if (type === 'user') tempUserProfilePhoto = mediaUrl; else if (type === 'qris') customQrisImage = mediaUrl; window.customQrisImage = mediaUrl;
                 const imgEl = document.getElementById(previewId); if (imgEl) { imgEl.src = mediaUrl; imgEl.classList.remove('hidden'); }
                 showToast('Foto siap! Tekan Simpan agar tersimpan.', 'success');
             } catch (err) {
@@ -3011,7 +3013,7 @@
         }
 
         function saveGlobalQrisImage() {
-            customQrisImage = customQrisImage || getSyncedQrisImage();
+            customQrisImage = (typeof customQrisImage !== 'undefined' && customQrisImage) || window.customQrisImage || getSyncedQrisImage(); window.customQrisImage = customQrisImage;
             db.qrisImage = customQrisImage;
             hasPendingMediaSelection = false;
             localStorage.setItem('oleng_global_qris', customQrisImage);
