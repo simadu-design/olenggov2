@@ -967,7 +967,7 @@
                 fsMapInstance = L.map('fullscreen-map-canvas', { zoomControl: true, minZoom: 5, maxZoom: 19 }).setView(userCurrentLatLng, 16);
                 getBaseTileLayerForMode().addTo(fsMapInstance);
                 attachMapOverlayControls('fullscreen-map-canvas', 'fs-map', true);
-                plotAllMerchantsAndDrivers(fsMapInstance, true);
+                plotAllMerchantsAndDrivers(fsMapInstance, true); attachAutoOsmPlaces(fsMapInstance);
 
                 const pMarker = L.marker(userCurrentLatLng, { draggable: true }).addTo(fsMapInstance).bindPopup('<b>Titik Jemput</b>');
                 const dMarker = L.marker(destLatLng, { draggable: true }).addTo(fsMapInstance).bindPopup('<b>Titik Tujuan</b>');
@@ -1057,15 +1057,72 @@
             try {
                 const ctrl = new AbortController();
                 const timer = setTimeout(() => ctrl.abort(), 3500);
-                const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=17`, { signal: ctrl.signal, headers: { 'Accept': 'application/json' } });
+                const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&namedetails=1`, { signal: ctrl.signal, headers: { 'Accept': 'application/json' } });
                 clearTimeout(timer);
                 if (!resp.ok) return coordFallback;
                 const data = await resp.json();
+                const placeName = data?.name || data?.namedetails?.name || '';
                 const road = data?.address?.road || data?.address?.village || data?.address?.suburb || '';
-                return road ? `${road} (${coordFallback})` : coordFallback;
+                const labelParts = [placeName, road].filter((v, i, arr) => v && arr.indexOf(v) === i);
+                return labelParts.length > 0 ? `${labelParts.join(" - ")} (${coordFallback})` : coordFallback;
             } catch (e) {
                 return coordFallback;
             }
+        }
+
+        let osmPoiLayerGroup = null, osmPoiTimer = null;
+
+        function attachAutoOsmPlaces(targetMap) {
+            if (!targetMap || typeof L === "undefined") return;
+            if (!osmPoiLayerGroup) osmPoiLayerGroup = L.layerGroup();
+            if (!targetMap.hasLayer(osmPoiLayerGroup)) osmPoiLayerGroup.addTo(targetMap);
+
+            const loadNearbyPlaces = async () => {
+                if (!navigator.onLine || typeof targetMap.getZoom !== "function" || targetMap.getZoom() < 16) {
+                    osmPoiLayerGroup.clearLayers();
+                    return;
+                }
+                const b = targetMap.getBounds();
+                if (!b) return;
+                const s = b.getSouth().toFixed(5), w = b.getWest().toFixed(5), n = b.getNorth().toFixed(5), e = b.getEast().toFixed(5);
+                const query = `[out:json][timeout:6];(node["name"]["amenity"](w,s,e,n).replace("w,s,e,n",s+","+w+","+n+","+e);node["name"]["shop"](s,w,n,e);node["name"]["tourism"](s,w,n,e););out body 25;`;
+                try {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 4500);
+                    const resp = await fetch("https://overpass-api.de/api/interpreter", {
+                        method: "POST",
+                        body: "data=" + encodeURIComponent(query),
+                        signal: ctrl.signal
+                    });
+                    clearTimeout(timer);
+                    if (!resp.ok) return;
+                    const json = await resp.json();
+                    const elements = Array.isArray(json?.elements) ? json.elements : [];
+                    osmPoiLayerGroup.clearLayers();
+                    elements.slice(0, 20).forEach(el => {
+                        const nm = el?.tags?.name;
+                        if (!nm || typeof el.lat !== "number" || typeof el.lon !== "number") return;
+                        const pin = L.divIcon({
+                            className: "oleng-osm-place-label",
+                            html: `<div style="transform:translate(-50%,-50%);background:rgba(255,255,255,0.92);color:#171717;border:1px solid #FF7900;border-radius:6px;padding:1px 5px;font-size:8px;font-weight:800;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.2);">${nm}</div>`,
+                            iconSize: [110, 18],
+                            iconAnchor: [55, 9]
+                        });
+                        L.marker([el.lat, el.lon], { icon: pin, interactive: true })
+                            .addTo(osmPoiLayerGroup)
+                            .bindPopup(`<b>${nm}</b>`);
+                    });
+                } catch (err) {}
+            };
+
+            const schedulePlaces = () => {
+                clearTimeout(osmPoiTimer);
+                osmPoiTimer = setTimeout(loadNearbyPlaces, 450);
+            };
+
+            targetMap.on("moveend", schedulePlaces);
+            targetMap.on("zoomend", schedulePlaces);
+            schedulePlaces();
         }
 
         function autoPickNearestDriver(context = 'ojek') {
