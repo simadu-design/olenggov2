@@ -317,6 +317,39 @@
 
         <div id="view-merchant-detail" class="absolute inset-0 bg-white z-40 hidden flex flex-col overflow-y-auto"></div>
 
+        <div id="modal-partner-deposit" class="fixed inset-0 bg-black/75 z-[88] hidden flex flex-col justify-end">
+            <div class="bg-white rounded-t-3xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5 shadow-2xl border-t-4 border-[#FF7900] max-w-md w-full mx-auto">
+                <div class="flex justify-between items-center border-b pb-2.5">
+                    <h3 class="font-black text-sm text-[#171717]"><i class="fa-solid fa-qrcode text-[#FF7900] mr-1"></i> Deposit Saldo Mitra via QRIS</h3>
+                    <button type="button" onclick="closePartnerDepositModal()" class="text-neutral-400 text-2xl font-bold cursor-pointer">&times;</button>
+                </div>
+                <div class="bg-[#F3F3F3] p-3.5 rounded-2xl border-2 border-[#FF7900] text-center space-y-2">
+                    <span class="text-[10px] font-black uppercase text-[#171717] block">QRIS RESMI OLENG GO • SIMADU LENGKONG</span>
+                    <img src="./olengorange2.png" alt="Kode QRIS OLENG GO" class="w-36 h-36 rounded-2xl object-cover mx-auto border-2 border-[#171717] bg-white">
+                    <p class="text-[11px] font-extrabold text-[#171717]">NMID: ID1026000856247 • Admin: 085624736602</p>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] font-extrabold uppercase text-[#171717] block">Pilih Nominal Deposit</label>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button type="button" onclick="setDepositAmountPreset(25000)" class="py-2 bg-[#F3F3F3] hover:bg-[#FF7900] hover:text-white rounded-xl text-[10px] font-black cursor-pointer">25rb</button>
+                        <button type="button" onclick="setDepositAmountPreset(50000)" class="py-2 bg-[#F3F3F3] hover:bg-[#FF7900] hover:text-white rounded-xl text-[10px] font-black cursor-pointer">50rb</button>
+                        <button type="button" onclick="setDepositAmountPreset(100000)" class="py-2 bg-[#F3F3F3] hover:bg-[#FF7900] hover:text-white rounded-xl text-[10px] font-black cursor-pointer">100rb</button>
+                        <button type="button" onclick="setDepositAmountPreset(250000)" class="py-2 bg-[#F3F3F3] hover:bg-[#FF7900] hover:text-white rounded-xl text-[10px] font-black cursor-pointer">250rb</button>
+                    </div>
+                    <input type="number" id="qris-deposit-amount" min="5000" step="1000" value="50000" placeholder="Nominal Deposit (Rp)" class="w-full p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-black text-[#171717]">
+                </div>
+                <div class="bg-[#F3F3F3] p-3 rounded-2xl border border-neutral-200 space-y-2">
+                    <label class="text-[10px] font-extrabold uppercase text-[#171717] block">Unggah Bukti Pembayaran QRIS</label>
+                    <input type="file" id="qris-deposit-proof-input" accept="image/*" onchange="handleQrisDepositProofChange(event)" class="w-full text-[11px]">
+                    <img id="qris-deposit-proof-preview" src="" alt="Bukti QRIS" class="hidden w-20 h-20 rounded-xl object-cover border">
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="submitQrisDepositToAdminChat()" class="py-3 bg-[#FF7900] hover:bg-[#FF9800] text-white font-black rounded-2xl text-xs cursor-pointer shadow border-b-2 border-[#171717]">Kirim ke Chat Admin</button>
+                    <button type="button" onclick="submitQrisDepositToAdminWA()" class="py-3 bg-[#171717] hover:bg-[#292929] text-[#FF9800] font-black rounded-2xl text-xs cursor-pointer">Konfirmasi WA</button>
+                </div>
+            </div>
+        </div>
+
         <div id="modal-chat-partner-info" class="absolute inset-0 bg-black/70 backdrop-blur-xs z-[60] hidden flex flex-col justify-center items-center p-4">
             <div id="chat-partner-info-card" class="bg-white rounded-3xl p-5 w-full max-w-sm space-y-3 shadow-2xl border-4 border-[#FF7900]"></div>
         </div>
@@ -602,9 +635,92 @@
         const MAX_UPLOAD_FILE_BYTES = 5 * 1024 * 1024;
         let tempPaymentProofUrl = null;
         let tempDeliveryProofUrl = null;
+        let tempQrisDepositProofUrl = null;
 
         function sanitizePlainText(val) {
             return String(val || '').replace(/[<>]/g, '').trim();
+        }
+
+        function openPartnerDepositModal() {
+            tempQrisDepositProofUrl = null;
+            hasPendingMediaSelection = true;
+            const modal = document.getElementById('modal-partner-deposit');
+            if (!modal) return;
+            const prev = document.getElementById('qris-deposit-proof-preview');
+            if (prev) { prev.src = ''; prev.classList.add('hidden'); }
+            const inp = document.getElementById('qris-deposit-proof-input');
+            if (inp) inp.value = '';
+            pushAppNavigationState('qris-deposit');
+            modal.classList.remove('hidden');
+        }
+
+        function closePartnerDepositModal() {
+            tempQrisDepositProofUrl = null;
+            hasPendingMediaSelection = false;
+            document.getElementById('modal-partner-deposit')?.classList.add('hidden');
+        }
+
+        function setDepositAmountPreset(amountVal) {
+            const el = document.getElementById('qris-deposit-amount');
+            if (el) el.value = String(Number(amountVal || 50000));
+        }
+
+        async function handleQrisDepositProofChange(e) {
+            const file = e.target.files?.[0]; if (!file) return;
+            try {
+                hasPendingMediaSelection = true;
+                const url = await uploadMediaFileToStorageOrFallback(file, 'qris-deposits', 480, 0.72);
+                tempQrisDepositProofUrl = url;
+                const prev = document.getElementById('qris-deposit-proof-preview');
+                if (prev) { prev.src = url; prev.classList.remove('hidden'); }
+                showToast('Bukti bayar QRIS terlampir.', 'success');
+            } catch (err) {
+                hasPendingMediaSelection = false;
+                showToast(err?.message || 'Gagal mengunggah bukti QRIS.', 'error');
+            }
+        }
+
+        function submitQrisDepositToAdminChat() {
+            const nominal = Math.max(5000, parseInt(document.getElementById('qris-deposit-amount')?.value || '0', 10) || 0);
+            if (!nominal) return showToast('Masukkan nominal deposit minimal Rp 5.000.', 'error');
+            const role = (currentUser?.role === 'admin' && adminViewMode) ? adminViewMode : (currentUser?.role || 'mitra');
+            recordWalletMutation({
+                ownerName: currentUser?.name || 'Mitra',
+                role,
+                type: 'PENDING_DEPOSIT_QRIS',
+                label: `Deposit QRIS (Menunggu Verifikasi Admin)`,
+                amount: nominal,
+                netAmount: nominal
+            });
+            saveDB(`Pengajuan deposit QRIS Rp ${nominal.toLocaleString('id-ID')} dicatat.`);
+            const proofToSend = tempQrisDepositProofUrl;
+            closePartnerDepositModal();
+            activeChatTarget = 'Admin SIMADU';
+            switchView('chat', true);
+            if (proofToSend) pushChatPayload(proofToSend);
+            const inp = document.getElementById('chat-input');
+            if (inp) {
+                inp.value = `Halo Admin SIMADU, saya ${currentUser?.name || 'Mitra'} (No. HP: ${currentUser?.phone || '-'}, ${role.toUpperCase()}) sudah bayar QRIS untuk deposit saldo sebesar Rp ${nominal.toLocaleString('id-ID')}. Mohon diverifikasi.`;
+                inp.focus();
+            }
+        }
+
+        function submitQrisDepositToAdminWA() {
+            const nominal = Math.max(5000, parseInt(document.getElementById('qris-deposit-amount')?.value || '0', 10) || 0);
+            if (!nominal) return showToast('Masukkan nominal deposit minimal Rp 5.000.', 'error');
+            const role = (currentUser?.role === 'admin' && adminViewMode) ? adminViewMode : (currentUser?.role || 'mitra');
+            recordWalletMutation({
+                ownerName: currentUser?.name || 'Mitra',
+                role,
+                type: 'PENDING_DEPOSIT_QRIS',
+                label: `Deposit QRIS via WA (Menunggu Verifikasi Admin)`,
+                amount: nominal,
+                netAmount: nominal
+            });
+            saveDB(`Pengajuan deposit QRIS Rp ${nominal.toLocaleString('id-ID')} dicatat.`);
+            closePartnerDepositModal();
+            const text = `Halo Admin SIMADU, saya ${currentUser?.name || 'Mitra'} (No. HP: ${currentUser?.phone || '-'}, ${role.toUpperCase()}) ingin konfirmasi pembayaran QRIS untuk deposit saldo Rp ${nominal.toLocaleString('id-ID')}.`;
+            window.open(`https://wa.me/${ADMIN_MAIN_WA}?text=${encodeURIComponent(text)}`, '_blank');
         }
 
         function handlePaymentMethodChange(context = 'cart') {
@@ -937,6 +1053,7 @@
         }
 
         function handleHardwareBackAction() {
+            if (!document.getElementById('modal-partner-deposit')?.classList.contains('hidden')) { closePartnerDepositModal(); return; }
             if (document.getElementById('og-unified-menu-sheet')?.classList.contains('is-open')) { closeUnifiedMenuSheet(); return; }
             if (document.getElementById('og-role-switcher-sheet')?.classList.contains('is-open')) { closeRoleSwitcherSheet(); return; }
             if (!document.getElementById('modal-digital-receipt')?.classList.contains('hidden')) { document.getElementById('modal-digital-receipt').classList.add('hidden'); return; }
@@ -2852,9 +2969,7 @@
         }
         function getCurrentWalletBalance() { return getProfileSyncedBalance(); }
         function goToAdminTopUpChat() {
-            const role = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role;
-            activeChatTarget = 'Admin SIMADU'; switchView('chat', true);
-            const input = document.getElementById('chat-input'); if (input) { input.value = `Halo Admin SIMADU, saya ${currentUser.name} (No. HP: ${currentUser.phone || '-'}, ${role.toUpperCase()}) ingin request tambah saldo akun.`; input.focus(); }
+            openPartnerDepositModal();
         }
 
         function renderProfile(container) {
@@ -2862,7 +2977,7 @@
             const activeRole = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role, balanceVal = getProfileSyncedBalance();
             const matchedStore = (db.merchants || []).find(m => normalizePhone(m.whatsapp) === normalizePhone(currentUser.phone) || normalizeMatchKey(m.name) === normalizeMatchKey(currentUser.shopName));
             const matchedDriver = (db.drivers || []).find(d => normalizePhone(d.phone) === normalizePhone(currentUser.phone) || normalizeMatchKey(d.name) === normalizeMatchKey(currentUser.name));
-            container.innerHTML = `<div class="p-4 space-y-4 pb-20 bg-white min-h-full"><div class="bg-[#171717] text-white p-5 rounded-3xl shadow-lg text-center space-y-2 border-b-4 border-[#FF7900]"><img id="profile-header-avatar" src="${currentUser.photo || './olengorange2.png'}" class="w-24 h-24 rounded-3xl object-cover mx-auto border-4 border-[#FF7900] bg-white"><h2 class="font-black text-base">${currentUser.name}</h2><p class="text-xs font-black text-[#FF9800]">ID: ${currentUser.accountId || '-'} • No. HP: ${currentUser.phone || '-'}</p><span class="text-[10px] bg-[#FF7900] text-white font-black px-3 py-0.5 rounded-full uppercase">${activeRole}</span><div class="pt-2 space-y-2">${activeRole !== 'customer' ? `<p class="text-sm text-[#FF9800] font-black">Saldo Akun: Rp ${Number(balanceVal || 0).toLocaleString()}</p>` : ''}${['driver', 'merchant'].includes(activeRole) ? `<button onclick="goToAdminTopUpChat()" class="w-full py-2.5 bg-[#FF7900] text-white font-black rounded-2xl text-xs cursor-pointer"><i class="fa-solid fa-plus-circle mr-1"></i> Tambah Saldo (Chat Admin)</button>` : ''}<button type="button" onclick="openRoleSettingsPage('profile')" class="w-full py-2.5 bg-[#292929] text-[#FF9800] font-black rounded-2xl text-xs cursor-pointer border border-[#FF7900]/60">Buka Pusat Pengaturan</button></div></div><div class="bg-[#F3F3F3] p-4 rounded-3xl border-2 border-neutral-200 space-y-1.5 text-xs"><h3 class="font-black text-xs text-[#171717] uppercase border-b border-neutral-300 pb-1.5">Info Lengkap Profil</h3><p><span class="text-neutral-600 font-bold">Alamat:</span> <b>${currentUser.address || 'Kecamatan Lengkong, Sukabumi'}</b></p>${matchedStore ? `<p><span class="text-neutral-600 font-bold">Info Toko:</span> <b>${matchedStore.name}</b> (${matchedStore.status || 'Buka'}) • ${matchedStore.address || '-'}</p>` : ''}${matchedDriver ? `<p><span class="text-neutral-600 font-bold">Info Kendaraan:</span> <b>${matchedDriver.vehicle || '-'}</b> ${matchedDriver.plate ? `(${matchedDriver.plate})` : ''}</p>` : ''}</div><div class="bg-white p-4 rounded-3xl border-2 border-neutral-200 space-y-3"><h3 class="font-extrabold text-xs text-[#171717] uppercase border-b pb-2">Ubah Informasi Akun</h3><input type="tel" id="acc-phone" value="${currentUser.phone}" class="w-full p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-bold bg-[#F3F3F3]"><input type="text" id="acc-name" value="${currentUser.name}" class="w-full p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-bold"><input type="text" id="acc-address" value="${currentUser.address || 'Kecamatan Lengkong, Sukabumi'}" class="w-full p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-semibold"><input type="file" accept="image/*" class="w-full p-2 border-2 border-neutral-200 rounded-2xl text-xs" onchange="previewGalleryImage(event, 'user-prof-preview', 'user')"><img id="user-prof-preview" src="${currentUser.photo || './olengorange2.png'}" class="w-16 h-16 rounded-2xl object-cover border"><input type="password" id="acc-pass" placeholder="Password baru (opsional)" class="w-full p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-semibold"><button onclick="saveFullAccountChanges()" class="w-full py-3.5 bg-[#FF7900] text-white font-extrabold rounded-2xl text-xs cursor-pointer border-b-2 border-[#171717]">Simpan Perubahan Akun</button><button type="button" onclick="handleLogout()" class="w-full py-3.5 bg-rose-600 text-white font-extrabold rounded-2xl text-xs cursor-pointer flex items-center justify-center gap-2"><i class="fa-solid fa-right-from-bracket"></i> Keluar Akun (Logout)</button></div>${getSimaduBrandFooterHTML()}</div>`;
+            container.innerHTML = `<div class="p-4 space-y-4 pb-20 bg-white min-h-full"><div class="bg-[#171717] text-white p-5 rounded-3xl shadow-lg text-center space-y-2 border-b-4 border-[#FF7900]"><img id="profile-header-avatar" src="${currentUser.photo || './olengorange2.png'}" class="w-24 h-24 rounded-3xl object-cover mx-auto border-4 border-[#FF7900] bg-white"><h2 class="font-black text-base">${currentUser.name}</h2><p class="text-xs font-black text-[#FF9800]">ID: ${currentUser.accountId || '-'} • No. HP: ${currentUser.phone || '-'}</p><span class="text-[10px] bg-[#FF7900] text-white font-black px-3 py-0.5 rounded-full uppercase">${activeRole}</span><div class="pt-2 space-y-2">${activeRole !== 'customer' ? `<p class="text-sm text-[#FF9800] font-black">Saldo Akun: Rp ${Number(balanceVal || 0).toLocaleString()}</p>` : ''}${['driver', 'merchant'].includes(activeRole) ? `<button onclick="openPartnerDepositModal()" class="w-full py-2.5 bg-[#FF7900] text-white font-black rounded-2xl text-xs cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i> Deposit QRIS / Tambah Saldo</button>` : ''}<button type="button" onclick="openRoleSettingsPage('profile')" class="w-full py-2.5 bg-[#292929] text-[#FF9800] font-black rounded-2xl text-xs cursor-pointer border border-[#FF7900]/60">Buka Pusat Pengaturan</button></div></div><div class="bg-[#F3F3F3] p-4 rounded-3xl border-2 border-neutral-200 space-y-1.5 text-xs"><h3 class="font-black text-xs text-[#171717] uppercase border-b border-neutral-300 pb-1.5">Info Lengkap Profil</h3><p><span class="text-neutral-600 font-bold">Alamat:</span> <b>${currentUser.address || 'Kecamatan Lengkong, Sukabumi'}</b></p>${matchedStore ? `<p><span class="text-neutral-600 font-bold">Info Toko:</span> <b>${matchedStore.name}</b> (${matchedStore.status || 'Buka'}) • ${matchedStore.address || '-'}</p>` : ''}${matchedDriver ? `<p><span class="text-neutral-600 font-bold">Info Kendaraan:</span> <b>${matchedDriver.vehicle || '-'}</b> ${matchedDriver.plate ? `(${matchedDriver.plate})` : ''}</p>` : ''}</div><div class="bg-white p-4 rounded-3xl border-2 border-neutral-200 space-y-3"><h3 class="font-extrabold text-xs text-[#171717] uppercase border-b pb-2">Ubah Informasi Akun</h3><input type="tel" id="acc-phone" value="${currentUser.phone}" class="w-full p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-bold bg-[#F3F3F3]"><input type="text" id="acc-name" value="${currentUser.name}" class="w-full p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-bold"><input type="text" id="acc-address" value="${currentUser.address || 'Kecamatan Lengkong, Sukabumi'}" class="w-full p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-semibold"><input type="file" accept="image/*" class="w-full p-2 border-2 border-neutral-200 rounded-2xl text-xs" onchange="previewGalleryImage(event, 'user-prof-preview', 'user')"><img id="user-prof-preview" src="${currentUser.photo || './olengorange2.png'}" class="w-16 h-16 rounded-2xl object-cover border"><input type="password" id="acc-pass" placeholder="Password baru (opsional)" class="w-full p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-semibold"><button onclick="saveFullAccountChanges()" class="w-full py-3.5 bg-[#FF7900] text-white font-extrabold rounded-2xl text-xs cursor-pointer border-b-2 border-[#171717]">Simpan Perubahan Akun</button><button type="button" onclick="handleLogout()" class="w-full py-3.5 bg-rose-600 text-white font-extrabold rounded-2xl text-xs cursor-pointer flex items-center justify-center gap-2"><i class="fa-solid fa-right-from-bracket"></i> Keluar Akun (Logout)</button></div>${getSimaduBrandFooterHTML()}</div>`;
         }
 
         async function saveFullAccountChanges() {
@@ -3593,7 +3708,7 @@
                         vCard('driver', 'profil', 'fa-id-badge', 'Profil Driver', 'Foto, nama, nomor WhatsApp, alamat & kendaraan', `<input type="text" id="vs-d-name" value="${currentUser.name || ''}" placeholder="Nama Lengkap Driver" class="w-full p-2 bg-white border-2 rounded-xl font-bold"><input type="tel" id="vs-d-phone" value="${currentUser.phone || ''}" placeholder="Nomor WhatsApp" class="w-full p-2 bg-white border-2 rounded-xl font-bold"><input type="text" id="vs-d-addr" value="${currentUser.address || ''}" placeholder="Alamat Driver" class="w-full p-2 bg-white border-2 rounded-xl"><input type="file" accept="image/*" class="w-full text-xs" onchange="previewGalleryImage(event, 'vs-d-photo-prev', 'user')"><img id="vs-d-photo-prev" src="${currentUser.photo || './olengorange2.png'}" class="w-14 h-14 rounded-xl object-cover border"><button type="button" id="vs-d-save-p" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Simpan Profil Driver</button>`),
                         vCard('driver', 'status', 'fa-toggle-on', 'Status Operasional', 'Online, offline & penerimaan pesanan', `<p>Status saat ini: <b>${drv ? drv.status : 'Online'}</b></p><button type="button" id="vs-d-tgl-st" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Ubah Online / Offline</button>`),
                         vCard('driver', 'kendaraan', 'fa-motorcycle', 'Kendaraan', 'Jenis, merek, tipe & nomor polisi kendaraan', `<input type="text" id="vs-d-btype" value="${drv ? (drv.bikeType || '') : ''}" placeholder="Jenis Kendaraan (Motor/Kurir)" class="w-full p-2 bg-white border-2 rounded-xl font-bold"><input type="text" id="vs-d-veh" value="${drv ? drv.vehicle : (currentUser.vehicle || '')}" placeholder="Merek &amp; Tipe Kendaraan" class="w-full p-2 bg-white border-2 rounded-xl font-bold"><input type="text" id="vs-d-plate" value="${drv ? drv.plate : (currentUser.plate || '')}" placeholder="Nomor Polisi" class="w-full p-2 bg-white border-2 rounded-xl uppercase font-bold"><button type="button" id="vs-d-save-v" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Simpan Data Kendaraan</button>`),
-                        vCard('driver', 'saldo', 'fa-wallet', 'Saldo & Deposit', 'Saldo tersedia, deposit, potongan komisi & riwayat', `<p><b>Saldo Driver:</b> Rp ${Number(drv ? drv.balance : (currentUser.balance || 0)).toLocaleString('id-ID')}</p><button type="button" id="vs-d-topup" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Isi Deposit via Admin</button>`),
+                        vCard('driver', 'saldo', 'fa-wallet', 'Saldo & Deposit', 'Saldo tersedia, deposit QRIS, potongan komisi & riwayat', `<p><b>Saldo Driver:</b> Rp ${Number(drv ? drv.balance : (currentUser.balance || 0)).toLocaleString('id-ID')}</p><button type="button" id="vs-d-topup" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Deposit QRIS / Tambah Saldo</button>`),
                         vCard('driver', 'pendapatan', 'fa-coins', 'Tarif & Pendapatan', 'Tarif layanan, pendapatan transaksi & komisi', `<button type="button" id="vs-d-hist" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Lihat Riwayat Pesanan &amp; Mutasi</button>`),
                         vCard('driver', 'notif', 'fa-bell', 'Notifikasi', 'Pesanan masuk, dibatalkan, chat & deposit', `<button type="button" id="vs-d-notif" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Buka Notifikasi</button>`),
                         vCard('driver', 'chat', 'fa-comments', 'Chat & Bantuan', 'Chat konsumen, chat admin & riwayat chat', `<button type="button" id="vs-d-chat" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Buka Live Chat</button>`),
@@ -3607,7 +3722,7 @@
                         vCard('merchant', 'ops', 'fa-clock', 'Operasional Toko', 'Buka/tutup, jam & hari operasional', `<p>Status saat ini: <b>${mrc ? mrc.status : 'Buka'}</b></p><button type="button" id="vs-m-tgl-st" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Ubah Buka / Tutup</button>`),
                         vCard('merchant', 'menu', 'fa-utensils', 'Kelola Menu & Produk', 'Tambah menu, nama produk, photo, harga, ubah & hapus', `<button type="button" id="vs-m-prod" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Buka Kelola Menu &amp; Produk</button>`),
                         vCard('merchant', 'pesanan', 'fa-bell-concierge', 'Pesanan', 'Pesanan masuk, diproses, selesai & dibatalkan', `<button type="button" id="vs-m-ord" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Buka Daftar Pesanan</button>`),
-                        vCard('merchant', 'saldo', 'fa-wallet', 'Saldo & Deposit', 'Saldo tersedia, riwayat saldo, deposit & komisi', `<p><b>Saldo Toko:</b> Rp ${Number(mrc ? mrc.balance : (currentUser.balance || 0)).toLocaleString('id-ID')}</p><button type="button" id="vs-m-topup" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Isi Deposit via Admin</button>`),
+                        vCard('merchant', 'saldo', 'fa-wallet', 'Saldo & Deposit', 'Saldo tersedia, deposit QRIS, riwayat saldo & komisi', `<p><b>Saldo Toko:</b> Rp ${Number(mrc ? mrc.balance : (currentUser.balance || 0)).toLocaleString('id-ID')}</p><button type="button" id="vs-m-topup" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Deposit QRIS / Tambah Saldo</button>`),
                         vCard('merchant', 'keuangan', 'fa-chart-line', 'Keuangan Toko', 'Total penjualan, pendapatan & komisi', `<p>Total order tercatat: <b>${orders.length}</b></p>`),
                         vCard('merchant', 'notif', 'fa-bell', 'Notifikasi', 'Pesanan baru, pembatalan, chat & saldo', `<button type="button" id="vs-m-notif" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Buka Notifikasi</button>`),
                         vCard('merchant', 'chat', 'fa-comments', 'Chat & Bantuan', 'Chat konsumen, chat driver & chat admin', `<button type="button" id="vs-m-chat" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Buka Live Chat</button>`),
@@ -4070,7 +4185,7 @@
                     if (bottomTitle) bottomTitle.innerHTML = '<i class="fa-solid fa-wallet text-[#FF7900] mr-1"></i> Ringkasan Saldo Toko';
                     if (bottomLink) { bottomLink.textContent = 'Detail >'; bottomLink.onclick = () => openRoleSettingsPage('saldo'); }
                     const balNum = getProfileSyncedBalance();
-                    if (bottomBody) bottomBody.innerHTML = `<div class="flex items-center justify-between"><div><span class="text-[10px] text-neutral-500 block">Saldo Tersedia</span><b class="text-sm font-black text-[#FF7900]">Rp ${Number(balNum || 0).toLocaleString('id-ID')}</b></div><button type="button" onclick="goToAdminTopUpChat()" class="px-3 py-1.5 rounded-xl bg-[#FF7900] text-white text-[11px] font-black cursor-pointer">Top Up</button></div>`;
+                    if (bottomBody) bottomBody.innerHTML = `<div class="flex items-center justify-between"><div><span class="text-[10px] text-neutral-500 block">Saldo Tersedia</span><b class="text-sm font-black text-[#FF7900]">Rp ${Number(balNum || 0).toLocaleString('id-ID')}</b></div><button type="button" onclick="openPartnerDepositModal()" class="px-3 py-1.5 rounded-xl bg-[#FF7900] text-white text-[11px] font-black cursor-pointer">Deposit QRIS</button></div>`;
                 } else if (r === 'driver') {
                     const drv = (db.drivers || []).find(d => String(d.phone || '') === String(currentUser.phone || '') || String(d.name || '').toLowerCase() === String(currentUser.name || '').toLowerCase()) || (db.drivers || [])[0];
                     if (searchWrap) searchWrap.classList.remove('hidden');
