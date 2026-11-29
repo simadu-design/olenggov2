@@ -643,19 +643,21 @@
 
         function getSyncedQrisImage() {
             const latestDB = JSON.parse(localStorage.getItem('oleng_go_db') || 'null') || db;
-            const synced = latestDB?.qrisImage || localStorage.getItem('oleng_global_qris') || DEFAULT_QRIS_IMAGE;
+            const savedQris = latestDB?.qrisImage || localStorage.getItem('oleng_global_qris') || '';
+            const isOldMascot = !savedQris || savedQris.includes('olengorange2.png') || savedQris.includes('icon-512.png');
+            const synced = isOldMascot ? DEFAULT_QRIS_IMAGE : savedQris;
+            customQrisImage = synced;
             if (typeof db !== 'undefined' && db) db.qrisImage = synced;
+            localStorage.setItem('oleng_global_qris', synced);
             return synced;
         }
 
         function applyQrisImageToAllViews() {
             const qrisSrc = getSyncedQrisImage();
-            const depImg = document.getElementById('partner-deposit-qris-img');
-            if (depImg) depImg.src = qrisSrc;
-            const cartQris = document.getElementById('cart-qris-img');
-            if (cartQris) cartQris.src = qrisSrc;
-            const ojekQris = document.getElementById('ojek-qris-img');
-            if (ojekQris) ojekQris.src = qrisSrc;
+            ['partner-deposit-qris-img', 'cart-qris-img', 'ojek-qris-img', 'admin-qris-preview', 'vs-qris-prev'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.src = qrisSrc;
+            });
         }
 
         function getPartnerQrisInlineCardHTML(balanceText = '') {
@@ -1935,7 +1937,7 @@
                     const nextPricing = { minFare: Number(cfg.min_fare ?? db.pricing.minFare ?? 8000), ojekPerKm: Number(cfg.ojek_per_km ?? db.pricing.ojekPerKm ?? 2500), foodPerKm: Number(cfg.food_per_km ?? db.pricing.foodPerKm ?? 2000), commissionPercent: Number(cfg.commission_percent ?? db.pricing.commissionPercent ?? 10), driverResponseTimeoutSec: Number(cfg.driver_response_timeout_sec ?? db.pricing.driverResponseTimeoutSec ?? 45), driverSearchTimeoutSec: Number(cfg.driver_search_timeout_sec ?? db.pricing.driverSearchTimeoutSec ?? 60) };
                     if (JSON.stringify(nextPricing) !== JSON.stringify(db.pricing)) { db.pricing = nextPricing; hasChanges = true; }
                     if (cfg.state_json && typeof cfg.state_json === 'object') {
-                        if (!hasPendingMediaSelection && cfg.state_json.qrisImage && cfg.state_json.qrisImage !== db.qrisImage) {
+                        if (!hasPendingMediaSelection && cfg.state_json.qrisImage && !String(cfg.state_json.qrisImage).includes('olengorange2.png') && cfg.state_json.qrisImage !== db.qrisImage) {
                             customQrisImage = cfg.state_json.qrisImage;
                             db.qrisImage = cfg.state_json.qrisImage;
                             localStorage.setItem('oleng_global_qris', cfg.state_json.qrisImage);
