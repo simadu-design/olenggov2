@@ -2718,7 +2718,11 @@
                 const liveFood = (db.foods || []).find(f => Number(f.id) === Number(g.item.id)) || g.item;
                 return sum + getEffectiveMenuPrice(liveFood) * g.qty;
             }, 0);
-            const distKm = calculateDistance(merchant.lat, merchant.lng, destLatLng[0], destLatLng[1]), ongkir = calculateShippingCost(distKm, 'food');
+            const pLat = Array.isArray(userCurrentLatLng) && typeof userCurrentLatLng[0] === "number" ? userCurrentLatLng[0] : merchant.lat;
+            const pLng = Array.isArray(userCurrentLatLng) && typeof userCurrentLatLng[1] === "number" ? userCurrentLatLng[1] : merchant.lng;
+            const rawDist = calculateDistance(pLat, pLng, destLatLng[0], destLatLng[1]);
+            const distKm = Math.max(0.1, Math.round(rawDist * 1.25 * 10) / 10);
+            const ongkir = calculateShippingCost(distKm, 'food');
             document.getElementById('cart-distance-label').innerText = `Ongkir (${distKm} km)`; document.getElementById('cart-subtotal').innerText = `Rp ${subtotal.toLocaleString()}`; document.getElementById('cart-ongkir').innerText = `Rp ${ongkir.toLocaleString()}`; document.getElementById('cart-total').innerText = `Rp ${(subtotal + ongkir).toLocaleString()}`;
         }
 
@@ -2748,13 +2752,18 @@
                         if (foodObj.stock <= 0) foodObj.available = false;
                     }
                 }
-                const merchant = db.activeMerchant || db.merchants[0], distKm = calculateDistance(merchant.lat, merchant.lng, destLatLng[0], destLatLng[1]), ongkir = calculateShippingCost(distKm, 'food');
+                const merchant = db.activeMerchant || db.merchants[0];
+                const pLat = Array.isArray(userCurrentLatLng) && typeof userCurrentLatLng[0] === "number" ? userCurrentLatLng[0] : merchant.lat;
+                const pLng = Array.isArray(userCurrentLatLng) && typeof userCurrentLatLng[1] === "number" ? userCurrentLatLng[1] : merchant.lng;
+                const rawDist = calculateDistance(pLat, pLng, destLatLng[0], destLatLng[1]);
+                const distKm = Math.max(0.1, Math.round(rawDist * 1.25 * 10) / 10);
+                const ongkir = calculateShippingCost(distKm, 'food');
                 const paymentMethod = sanitizePlainText(document.getElementById('cart-payment-method')?.value || 'Tunai');
                 const proofSaved = tempPaymentProofUrl || null;
                 tempPaymentProofUrl = null;
                 hasPendingMediaSelection = false;
                 const orderCode = 'ORD-' + Math.floor(1000 + Math.random() * 9000), respTimeoutMs = Number(db.pricing?.driverResponseTimeoutSec || 45) * 1000, searchTimeoutMs = Number(db.pricing?.driverSearchTimeoutSec || 60) * 1000;
-                const newOrder = { id: orderCode, type: 'food', customer: currentUser.name, merchant: merchant.name, driver: driver.name, assignedDriverPhone: normalizePhone(driver.phone), driverConfirmed: true, driverResponseDeadline: Date.now() + respTimeoutMs, driverSearchDeadline: Date.now() + searchTimeoutMs, total: subtotal + ongkir, distanceKm: distKm, shippingFee: ongkir, paymentMethod, paymentStatus: paymentMethod === 'Tunai' ? 'unpaid' : 'pending_verification', paymentProof: proofSaved, status: 'searching_driver', items: formatCompactOrderItems(db.cart), pickup: document.getElementById('cart-pickup-label')?.innerText || `${merchant.lat}, ${merchant.lng}`, pickupLat: Number(merchant.lat), pickupLng: Number(merchant.lng), dest: document.getElementById('cart-dest-label')?.innerText || `${destLatLng[0]}, ${destLatLng[1]}`, destLat: Number(destLatLng[0]), destLng: Number(destLatLng[1]), settled: false, rating: null, reviewText: '', statusHistory: [{ fromStatus: null, toStatus: 'searching_driver', label: ORDER_STATUS_LABELS.searching_driver, actorRole: 'customer', actorName: currentUser.name, note: `Menugaskan driver ${driver.name} (${paymentMethod})`, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }], driverChangeHistory: [] };
+                const newOrder = { id: orderCode, type: 'food', customer: currentUser.name, merchant: merchant.name, driver: driver.name, assignedDriverPhone: normalizePhone(driver.phone), driverConfirmed: true, driverResponseDeadline: Date.now() + respTimeoutMs, driverSearchDeadline: Date.now() + searchTimeoutMs, total: subtotal + ongkir, distanceKm: distKm, shippingFee: ongkir, paymentMethod, paymentStatus: paymentMethod === 'Tunai' ? 'unpaid' : 'pending_verification', paymentProof: proofSaved, status: 'searching_driver', items: formatCompactOrderItems(db.cart), pickup: document.getElementById('cart-pickup-label')?.innerText || `${pLat}, ${pLng}`, pickupLat: Number(pLat), pickupLng: Number(pLng), dest: document.getElementById('cart-dest-label')?.innerText || `${destLatLng[0]}, ${destLatLng[1]}`, destLat: Number(destLatLng[0]), destLng: Number(destLatLng[1]), settled: false, rating: null, reviewText: '', statusHistory: [{ fromStatus: null, toStatus: 'searching_driver', label: ORDER_STATUS_LABELS.searching_driver, actorRole: 'customer', actorName: currentUser.name, note: `Menugaskan driver ${driver.name} (${paymentMethod})`, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }], driverChangeHistory: [] };
                 recordDriverChangeLog(newOrder, null, driver.name, 'Konfirmasi driver oleh pelanggan', 'CONFIRM');
                 db.orders.unshift(newOrder); db.cart = []; resetDriverSelectionDraft(); syncDriverAvailabilityLocks(); localStorage.setItem('oleng_go_db', JSON.stringify(db));
                 addAccountNotification(`Pesanan Dibuat (${newOrder.id})`, `Pesanan ${newOrder.items} dibuat.`, currentUser.name, `${newOrder.id}-created-cust`);
