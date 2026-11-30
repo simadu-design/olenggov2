@@ -2397,6 +2397,43 @@ let isAdminPurgeInProgress = false;
             }
         };
 
+        function isAdminOnlyAccount(u) {
+            if (!u) return false;
+            const phone = String(u.phone || "").replace(/[^0-9]/g, "");
+            const accId = String(u.accountId || u.account_id || "").trim().toUpperCase();
+            const role = String(u.role || "").toLowerCase();
+            return phone === "085624736602" || accId === "ADM01" || role === "admin";
+        }
+        function getCanonicalAdminUser() {
+            const base = (typeof DEFAULT_ADMIN_ACCOUNT !== "undefined" && DEFAULT_ADMIN_ACCOUNT) ? DEFAULT_ADMIN_ACCOUNT : {};
+            const existing = Array.isArray(db && db.users) ? db.users.find(isAdminOnlyAccount) : null;
+            return Object.assign({}, base, existing || {}, {
+                id: (existing && existing.id) ? existing.id : (base.id || 99),
+                accountId: "ADM01",
+                name: (existing && existing.name) ? existing.name : (base.name || "Admin SIMADU"),
+                phone: "085624736602",
+                role: "admin",
+                status: "Aktif"
+            });
+        }
+        window.cleanUsersKeepOnlyAdmin085624736602 = async function (syncCloud = true) {
+            const adminOnly = getCanonicalAdminUser();
+            if (!db || typeof db !== "object") db = {};
+            db.users = [adminOnly];
+            if (typeof saveDB === "function") saveDB();
+            else localStorage.setItem("oleng_go_db", JSON.stringify(db));
+            if (syncCloud && typeof supabaseClient !== "undefined" && supabaseClient && navigator.onLine) {
+                try {
+                    await supabaseClient.from("accounts").delete().neq("phone", "085624736602");
+                    await supabaseClient.from("accounts").delete().neq("account_id", "ADM01");
+                } catch (e) {}
+            }
+            if (typeof showToast === "function") {
+                showToast("Semua akun user selain Admin 085624736602 telah dibersihkan.", "success");
+            }
+            return db.users;
+        };
+
         function saveDB(successMessage = null, shouldSyncRemote = true) {
             ensureRoleListsSyncedFromUsers();
             db.pricing = getSyncedPricingConfig();
