@@ -2130,6 +2130,110 @@
             }
         };
 
+        
+        const ADMIN_ONLY_CLEAN_FLAG = "oleng_clean_admin_only_v1";
+
+        function buildCleanAdminOnlyDB() {
+            const pricingNow = (typeof getSyncedPricingConfig === "function")
+                ? getSyncedPricingConfig()
+                : { ...defaultPricing };
+            const bannerNow = (typeof customMainBanner !== "undefined" && customMainBanner)
+                ? customMainBanner
+                : DEFAULT_MAIN_BANNER;
+            const qrisNow = (typeof customQrisImage !== "undefined" && customQrisImage)
+                ? customQrisImage
+                : DEFAULT_QRIS_IMAGE;
+
+            return {
+                mainBanner: bannerNow,
+                qrisImage: qrisNow,
+                pricing: pricingNow,
+                commissionLogs: [],
+                walletMutations: [],
+                authLogs: [],
+                driverChangeLogs: [],
+                pricingChangeLogs: [],
+                configChangeLogs: [],
+                reviews: [],
+                users: [{
+                    ...DEFAULT_ADMIN_ACCOUNT,
+                    phone: "085624736602",
+                    role: "admin",
+                    status: "Aktif"
+                }],
+                merchants: [{ ...DEFAULT_ADMIN_STORE }],
+                foods: [{
+                    id: 9011,
+                    merchantId: 901,
+                    name: "Nasi Kuning SIMADU Spesial",
+                    category: "Makanan Berat",
+                    price: 18000,
+                    promoPrice: 0,
+                    unit: "porsi",
+                    variant: "Original",
+                    desc: "Nasi kuning harum, telur balado, ayam suwir & sambal kacang.",
+                    stock: 25,
+                    available: true,
+                    image: "./olengorange2.png"
+                }],
+                drivers: [],
+                orders: [],
+                notifications: [],
+                chats: [],
+                cart: [],
+                activeMerchant: null
+            };
+        }
+
+        window.purgeEverythingKeepOnlyAdmin = async function (reloadAfter = true) {
+            const keysToClear = [
+                "oleng_go_db",
+                "oleng_user_session",
+                "oleng_last_tab",
+                "oleng_admin_view_mode",
+                "olenggo_pusat_pengaturan_v3",
+                "oleng_market_addon_db_v1",
+                "oleng_market_deleted_codes_v1",
+                "oleng_market_favorites_v1",
+                "oleng_read_chat_ids",
+                "oleng_read_notif_ids",
+                "oleng_shown_popup_chats",
+                "oleng_shown_popup_orders",
+                "oleng_bg_notified_keys",
+                "oleng_sent_notif_keys",
+                "oleng_deleted_chat_ids",
+                "oleng_sync_queue",
+                "oleng_admin_suite_settings_v1"
+            ];
+            keysToClear.forEach(k => localStorage.removeItem(k));
+            try { sessionStorage.clear(); } catch (e) {}
+
+            const freshDB = buildCleanAdminOnlyDB();
+            db = freshDB;
+            currentUser = null;
+            adminViewMode = null;
+            localStorage.setItem("oleng_go_db", JSON.stringify(freshDB));
+            localStorage.setItem(ADMIN_ONLY_CLEAN_FLAG, "1");
+
+            if (typeof supabaseClient !== "undefined" && supabaseClient && navigator.onLine) {
+                try {
+                    await supabaseClient.from("chats").delete().neq("id", 0);
+                    await supabaseClient.from("orders").delete().neq("id", 0);
+                    await supabaseClient.from("foods").delete().neq("id", 0);
+                    await supabaseClient.from("drivers").delete().neq("id", 0);
+                    await supabaseClient.from("merchants").delete().neq("account_id", ADMIN_OWN_STORE_ID);
+                    await supabaseClient.from("accounts").delete().neq("account_id", "ADM01");
+                } catch (e) {}
+            }
+
+            if (typeof showToast === "function") {
+                showToast("Semua akun percobaan & riwayat dikosongkan. Hanya Admin 085624736602 yang tersisa.", "success");
+            }
+            if (reloadAfter) {
+                setTimeout(() => { window.location.reload(); }, 400);
+            }
+        };
+
         function saveDB(successMessage = null, shouldSyncRemote = true) {
             ensureRoleListsSyncedFromUsers();
             db.pricing = getSyncedPricingConfig();
