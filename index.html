@@ -2899,7 +2899,153 @@ let isAdminPurgeInProgress = false;
         window.deleteUserPermanentlyByAdmin = window.adminDeleteAnyUser;
 
 
+        
+        const TOMBSTONE_STORES_KEY = "oleng_tombstone_stores_v1";
+
+        function readDeletedStoresSet() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(TOMBSTONE_STORES_KEY) || "[]");
+                if (!Array.isArray(raw)) return new Set();
+                return new Set(
+                    raw.map(function (v) { return String(v || "").trim().toUpperCase(); }).filter(Boolean)
+                );
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function writeDeletedStoresSet(setObj) {
+            try {
+                localStorage.setItem(TOMBSTONE_STORES_KEY, JSON.stringify(Array.from(setObj)));
+            } catch (e) {}
+        }
+
+        function getStoreKeys(store) {
+            if (!store) return [];
+            const keys = [];
+            if (store.id !== undefined && store.id !== null && String(store.id).trim() !== "") {
+                keys.push("ID:" + String(store.id).trim().toUpperCase());
+            }
+            const acc = String(store.accountId || store.account_id || "").trim().toUpperCase();
+            if (acc) keys.push("ACC:" + acc);
+            const name = String(store.name || store.storeName || "").trim().toUpperCase();
+            if (name) keys.push("NAME:" + name);
+            const addr = String(store.address || "").trim().toUpperCase();
+            if (addr) keys.push("ADDR:" + addr);
+            return keys;
+        }
+
+        function markStoreDeletedForever(storeOrKey) {
+            const setObj = readDeletedStoresSet();
+            if (typeof storeOrKey === "object" && storeOrKey !== null) {
+                getStoreKeys(storeOrKey).forEach(function (k) { setObj.add(k); });
+            } else {
+                const raw = String(storeOrKey || "").trim().toUpperCase();
+                if (raw) {
+                    setObj.add(raw);
+                    setObj.add("ID:" + raw);
+                    setObj.add("ACC:" + raw);
+                    setObj.add("NAME:" + raw);
+                }
+            }
+            writeDeletedStoresSet(setObj);
+        }
+
+        window.isDeletedStoreRecord = function (store) {
+            if (!store) return false;
+            const setObj = readDeletedStoresSet();
+            if (setObj.size === 0) return false;
+            const keys = getStoreKeys(store);
+            return keys.some(function (k) { return setObj.has(k); });
+        };
+
+        window.filterOutDeletedStores = function () {
+            try {
+                if (!db || typeof db !== "object") return;
+                if (Array.isArray(db.merchants)) {
+                    db.merchants = db.merchants.filter(function (m) {
+                        return !window.isDeletedStoreRecord(m);
+                    });
+                }
+            } catch (e) {}
+        };
+
+        window.adminDeleteAnyStore = async function (identifier) {
+            try {
+                if (!db || typeof db !== "object") db = {};
+                if (!Array.isArray(db.merchants)) db.merchants = [];
+
+                const raw = String(identifier || "").trim();
+                const upper = raw.toUpperCase();
+
+                const found = db.merchants.find(function (m) {
+                    if (!m) return false;
+                    return (
+                        String(m.id || "") === raw ||
+                        String(m.accountId || m.account_id || "").trim().toUpperCase() === upper ||
+                        String(m.name || m.storeName || "").trim().toUpperCase() === upper ||
+                        String(m.name || m.storeName || "").trim().toUpperCase().includes(upper)
+                    );
+                });
+
+                const targetStore = found || { id: raw, accountId: upper, name: raw };
+                markStoreDeletedForever(targetStore);
+
+                const tId = String(targetStore.id || "").trim();
+                const tAcc = String(targetStore.accountId || targetStore.account_id || "").trim().toUpperCase();
+                const tName = String(targetStore.name || targetStore.storeName || "").trim().toUpperCase();
+
+                db.merchants = db.merchants.filter(function (m) {
+                    if (!m) return false;
+                    const matchId = tId && String(m.id || "") === tId;
+                    const matchAcc = tAcc && String(m.accountId || m.account_id || "").trim().toUpperCase() === tAcc;
+                    const matchName = tName && String(m.name || m.storeName || "").trim().toUpperCase() === tName;
+                    return !(matchId || matchAcc || matchName || window.isDeletedStoreRecord(m));
+                });
+
+                window.filterOutDeletedStores();
+                try {
+                    localStorage.setItem("oleng_go_db", JSON.stringify(db));
+                } catch (e) {}
+
+                if (typeof supabaseClient !== "undefined" && supabaseClient && navigator.onLine) {
+                    try {
+                        if (tId && !isNaN(Number(tId))) {
+                            await supabaseClient.from("merchants").delete().eq("id", Number(tId));
+                        }
+                        if (tAcc) {
+                            await supabaseClient.from("merchants").delete().eq("account_id", targetStore.accountId || targetStore.account_id);
+                        }
+                        if (tName) {
+                            await supabaseClient.from("merchants").delete().eq("name", targetStore.name || targetStore.storeName);
+                        }
+                    } catch (e) {}
+                }
+
+                if (typeof showToast === "function") {
+                    const label = (found && (found.name || found.storeName)) || raw || "Toko";
+                    showToast("Toko " + label + " berhasil dihapus permanen.", "success");
+                }
+
+                if (typeof renderDashboardContent === "function" && typeof currentSubTab !== "undefined") {
+                    try { renderDashboardContent(currentSubTab, false); } catch (e) {}
+                }
+                if (typeof window.syncUnifiedDashboardUI === "function") {
+                    try { window.syncUnifiedDashboardUI(); } catch (e) {}
+                }
+
+                return true;
+            } catch (err) {
+                if (typeof showToast === "function") {
+                    showToast("Gagal menghapus toko: " + (err && err.message ? err.message : "kesalahan sistem"), "error");
+                }
+                return false;
+            }
+        };
+
+
         function saveDB(successMessage = null, shouldSyncRemote = true) {
+            if (typeof window.filterOutDeletedStores === 'function') window.filterOutDeletedStores();
             if (typeof window.filterOutDeletedRecords === 'function') window.filterOutDeletedRecords();
             if (typeof window.enforceStrictAdminUserOnly === 'function') window.enforceStrictAdminUserOnly();
             if (typeof purgeTombstonedFromMemoryAndStorage === 'function') purgeTombstonedFromMemoryAndStorage();
@@ -2933,6 +3079,7 @@ let isAdminPurgeInProgress = false;
             db.notifications.unshift({ id: notifId, targetUser: owner, title, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), desc });
             if (typeof window.enforceStrictAdminUserOnly === 'function') window.enforceStrictAdminUserOnly();
             if (typeof window.filterOutDeletedRecords === 'function') window.filterOutDeletedRecords();
+            if (typeof window.filterOutDeletedStores === 'function') window.filterOutDeletedStores();
             saveDB();
             if (currentUser && (owner === 'ALL' || String(owner).toLowerCase() === String(currentUser.name || '').toLowerCase())) { playAlarmRingtone(); notifyBackgroundOnce('notif-' + notifId + '-' + owner, title, desc); }
         }
@@ -5535,6 +5682,46 @@ let isAdminPurgeInProgress = false;
         document.addEventListener("DOMContentLoaded", function () {
             obs.observe(document.body, { childList: true, subtree: true });
             injectDeleteButtons();
+        });
+    }
+})();
+</script>
+
+
+<script id="oleng-store-delete-buttons-hook">
+(function () {
+    function injectStoreDeleteButtons() {
+        try {
+            if (typeof currentUser === "undefined" || !currentUser || currentUser.role !== "admin") return;
+            const cards = document.querySelectorAll("[data-store-id], [data-merchant-id], [data-store-name]");
+            cards.forEach(function (el) {
+                if (el.querySelector(".og-btn-del-store")) return;
+                const key = el.getAttribute("data-store-id") || el.getAttribute("data-merchant-id") || el.getAttribute("data-store-name") || "";
+                if (!key) return;
+
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "og-btn-del-store mt-2 px-3 py-1.5 bg-rose-600 text-white rounded-xl text-[11px] font-black cursor-pointer";
+                btn.textContent = "Hapus Toko";
+                btn.onclick = function (ev) {
+                    ev.stopPropagation();
+                    window.adminDeleteAnyStore(key);
+                };
+                el.appendChild(btn);
+            });
+        } catch (e) {}
+    }
+
+    const obs = new MutationObserver(function () {
+        injectStoreDeleteButtons();
+    });
+    if (document.body) {
+        obs.observe(document.body, { childList: true, subtree: true });
+        injectStoreDeleteButtons();
+    } else {
+        document.addEventListener("DOMContentLoaded", function () {
+            obs.observe(document.body, { childList: true, subtree: true });
+            injectStoreDeleteButtons();
         });
     }
 })();
