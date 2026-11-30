@@ -2420,6 +2420,16 @@
             return currentUser.role;
         }
 
+        
+        function pushAppNavigationState(label = "nav") {
+            if (typeof isHandlingHardwareBack !== "undefined" && isHandlingHardwareBack) return;
+            const now = Date.now();
+            if (typeof lastHistoryPushTime !== "undefined" && (now - lastHistoryPushTime) < 120) return;
+            if (typeof lastHistoryPushTime !== "undefined") lastHistoryPushTime = now;
+            try { window.history.pushState({ olengNav: label, ts: now }, "", window.location.href); } catch (e) {}
+        }
+        window.pushAppNavigationState = pushAppNavigationState;
+    
         function renderDashboardContent(tab, recordHistory = true) {
             if (mapInstance) { try { currentMapZoom = mapInstance.getZoom(); currentMapCenter = mapInstance.getCenter(); } catch (e) {} mapInstance.remove(); mapInstance = null; }
             if (ojekMapInstance) { ojekMapInstance.remove(); ojekMapInstance = null; }
