@@ -2325,11 +2325,11 @@ let isAdminPurgeInProgress = false;
                 try { sessionStorage.clear(); } catch (e) {}
                 if ("caches" in window) {
                     try {
-                        const cacheNames = await caches.keys();
-                        await Promise.all(cacheNames.map(function (name) { return caches.delete(name); }));
+                        const names = await caches.keys();
+                        await Promise.all(names.map(function (n) { return caches.delete(n); }));
                     } catch (e) {}
                 }
-                const cleanDB = {
+                const freshDB = {
                     mainBanner: (typeof customMainBanner !== "undefined" && customMainBanner) ? customMainBanner : DEFAULT_MAIN_BANNER,
                     qrisImage: (typeof customQrisImage !== "undefined" && customQrisImage) ? customQrisImage : DEFAULT_QRIS_IMAGE,
                     pricing: (typeof getSyncedPricingConfig === "function") ? getSyncedPricingConfig() : Object.assign({}, defaultPricing),
@@ -2363,7 +2363,7 @@ let isAdminPurgeInProgress = false;
                     cart: [],
                     activeMerchant: null
                 };
-                db = cleanDB;
+                db = freshDB;
                 currentUser = null;
                 adminViewMode = null;
                 readChatIds = [];
@@ -2374,7 +2374,7 @@ let isAdminPurgeInProgress = false;
                 sentNotifDedupeKeys = [];
                 deletedChatIds = [];
                 offlineSyncQueue = [];
-                localStorage.setItem("oleng_go_db", JSON.stringify(cleanDB));
+                localStorage.setItem("oleng_go_db", JSON.stringify(freshDB));
                 localStorage.setItem("oleng_clean_admin_only_v1", "1");
                 if (typeof supabaseClient !== "undefined" && supabaseClient && navigator.onLine) {
                     try {
