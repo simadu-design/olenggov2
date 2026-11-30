@@ -2590,6 +2590,8 @@ let isAdminPurgeInProgress = false;
                         currentSubTab = localStorage.getItem('oleng_last_tab') || 'home'; tabNavigationHistory = [currentSubTab];
                         document.getElementById('view-auth')?.classList.add('hidden'); document.getElementById('view-dashboard')?.classList.remove('hidden');
                         enterDashboard(true);
+                setTimeout(function () { if (typeof window.ensureFirstLoadContentVisible === 'function') window.ensureFirstLoadContentVisible(); }, 80);
+                setTimeout(function () { if (typeof window.ensureFirstLoadContentVisible === 'function') window.ensureFirstLoadContentVisible(); }, 350);
                     }
                 }
                 updateSupabaseBadgeUI(false).catch(() => {});
@@ -2823,6 +2825,38 @@ let isAdminPurgeInProgress = false;
                 }
             } catch (err) {
                 console.warn("Recover view:", err);
+            }
+        };
+
+        
+        window.ensureFirstLoadContentVisible = function () {
+            try {
+                if (!currentUser) return;
+                const r = (typeof getEffectiveDashboardRole === "function")
+                    ? getEffectiveDashboardRole()
+                    : (currentUser.role || "customer");
+                const defaultTab = r === "admin" ? "admin-dash" : "home";
+                if (!currentSubTab) currentSubTab = defaultTab;
+                if (typeof renderDashboardNavigation === "function") renderDashboardNavigation(r);
+                if (typeof window.syncUnifiedDashboardUI === "function") {
+                    window.syncUnifiedDashboardUI();
+                }
+                const mainEl = document.getElementById("main-content");
+                const uniEl = document.getElementById("og-unified-dashboard");
+                const isUniActive = document.body.classList.contains("og-unified-active");
+                const uniEmpty = !uniEl || !uniEl.innerHTML || uniEl.innerHTML.trim().length < 30;
+                const mainEmpty = !mainEl || !mainEl.innerHTML || mainEl.innerHTML.trim().length < 30;
+
+                if ((isUniActive && uniEmpty) || (!isUniActive && mainEmpty)) {
+                    if (typeof renderDashboardContent === "function") {
+                        renderDashboardContent(currentSubTab || defaultTab, false);
+                    }
+                    if (typeof window.syncUnifiedDashboardUI === "function") {
+                        window.syncUnifiedDashboardUI();
+                    }
+                }
+            } catch (err) {
+                console.warn("First load guard:", err);
             }
         };
 
