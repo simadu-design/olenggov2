@@ -2186,6 +2186,59 @@
         }
 
         window.purgeEverythingKeepOnlyAdmin = async function (reloadAfter = true) {
+            const adminUser = {
+                ...DEFAULT_ADMIN_ACCOUNT,
+                phone: "085624736602",
+                role: "admin",
+                status: "Aktif"
+            };
+            const adminStore = { ...DEFAULT_ADMIN_STORE };
+            const adminFood = {
+                id: 9011,
+                merchantId: 901,
+                name: "Nasi Kuning SIMADU Spesial",
+                category: "Makanan Berat",
+                price: 18000,
+                promoPrice: 0,
+                unit: "porsi",
+                variant: "Original",
+                desc: "Nasi kuning harum, telur balado, ayam suwir & sambal kacang.",
+                stock: 25,
+                available: true,
+                image: "./olengorange2.png"
+            };
+            const pricingNow = (typeof getSyncedPricingConfig === "function")
+                ? getSyncedPricingConfig()
+                : { ...defaultPricing };
+            const bannerNow = (typeof customMainBanner !== "undefined" && customMainBanner)
+                ? customMainBanner
+                : DEFAULT_MAIN_BANNER;
+            const qrisNow = (typeof customQrisImage !== "undefined" && customQrisImage)
+                ? customQrisImage
+                : DEFAULT_QRIS_IMAGE;
+
+            const freshDB = {
+                mainBanner: bannerNow,
+                qrisImage: qrisNow,
+                pricing: pricingNow,
+                commissionLogs: [],
+                walletMutations: [],
+                authLogs: [],
+                driverChangeLogs: [],
+                pricingChangeLogs: [],
+                configChangeLogs: [],
+                reviews: [],
+                users: [adminUser],
+                merchants: [adminStore],
+                foods: [adminFood],
+                drivers: [],
+                orders: [],
+                notifications: [],
+                chats: [],
+                cart: [],
+                activeMerchant: null
+            };
+
             const keysToClear = [
                 "oleng_go_db",
                 "oleng_user_session",
@@ -2208,12 +2261,20 @@
             keysToClear.forEach(k => localStorage.removeItem(k));
             try { sessionStorage.clear(); } catch (e) {}
 
-            const freshDB = buildCleanAdminOnlyDB();
             db = freshDB;
             currentUser = null;
             adminViewMode = null;
+            readChatIds = [];
+            readNotifIds = [];
+            shownPopupChatIds = [];
+            shownPopupOrderIds = [];
+            notifiedBackgroundKeys = [];
+            sentNotifDedupeKeys = [];
+            deletedChatIds = [];
+            offlineSyncQueue = [];
+
             localStorage.setItem("oleng_go_db", JSON.stringify(freshDB));
-            localStorage.setItem(ADMIN_ONLY_CLEAN_FLAG, "1");
+            localStorage.setItem("oleng_clean_admin_only_v1", "1");
 
             if (typeof supabaseClient !== "undefined" && supabaseClient && navigator.onLine) {
                 try {
@@ -2230,7 +2291,7 @@
                 showToast("Semua akun percobaan & riwayat dikosongkan. Hanya Admin 085624736602 yang tersisa.", "success");
             }
             if (reloadAfter) {
-                setTimeout(() => { window.location.reload(); }, 400);
+                setTimeout(() => { window.location.replace(window.location.pathname + "?clean=" + Date.now()); }, 350);
             }
         };
 
@@ -2643,6 +2704,26 @@
         }
         window.pushAppNavigationState = pushAppNavigationState;
     
+        
+        window.forceRecoverDashboardView = function () {
+            try {
+                if (!currentUser) return;
+                const r = (typeof getEffectiveDashboardRole === "function") ? getEffectiveDashboardRole() : (currentUser.role || "customer");
+                const targetTab = (currentSubTab && currentSubTab !== "home" && currentSubTab !== "admin-dash")
+                    ? currentSubTab
+                    : (r === "admin" ? "admin-dash" : "home");
+                if (typeof renderDashboardNavigation === "function") renderDashboardNavigation(r);
+                if (typeof renderDashboardContent === "function") renderDashboardContent(targetTab, false);
+                if (typeof window.syncUnifiedDashboardUI === "function") window.syncUnifiedDashboardUI();
+                const mainEl = document.getElementById("main-content");
+                if (mainEl && mainEl.innerHTML.trim() === "") {
+                    mainEl.innerHTML = '<div class="p-4 space-y-3"><div class="bg-[#171717] text-white p-4 rounded-3xl border-2 border-[#FF7900]"><p class="text-xs font-black text-[#FF9800]">OLENG GO • ADMIN MODE</p><p class="text-xs mt-1">Pilih menu di atas atau tekan Beranda untuk memuat ulang panel.</p></div></div>';
+                }
+            } catch (err) {
+                console.warn("Recover view:", err);
+            }
+        };
+
         function renderDashboardContent(tab, recordHistory = true) {
             if (mapInstance) { try { currentMapZoom = mapInstance.getZoom(); currentMapCenter = mapInstance.getCenter(); } catch (e) {} mapInstance.remove(); mapInstance = null; }
             if (ojekMapInstance) { ojekMapInstance.remove(); ojekMapInstance = null; }
