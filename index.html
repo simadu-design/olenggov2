@@ -4849,5 +4849,60 @@ let isAdminPurgeInProgress = false;
             document.addEventListener('DOMContentLoaded', () => setTimeout(window.syncUnifiedDashboardUI, 180));
         })();
     </script>
+
+<script id="oleng-instant-reload-guard">
+(function () {
+    function fillIfBlank() {
+        try {
+            if (typeof currentUser === "undefined" || !currentUser) return;
+            const dash = document.getElementById("view-dashboard");
+            if (dash && dash.classList.contains("hidden")) {
+                dash.classList.remove("hidden");
+                document.getElementById("view-auth")?.classList.add("hidden");
+            }
+            const role = (currentUser.role === "admin" && typeof adminViewMode !== "undefined" && adminViewMode)
+                ? adminViewMode
+                : (currentUser.role || "customer");
+            const fallbackTab = role === "admin" ? "admin-dash" : "home";
+            const tabToRender = (typeof currentSubTab !== "undefined" && currentSubTab) ? currentSubTab : fallbackTab;
+
+            if (typeof renderDashboardNavigation === "function") {
+                renderDashboardNavigation(role);
+            }
+
+            const mainEl = document.getElementById("main-content");
+            const uniEl = document.getElementById("og-unified-dashboard");
+            const uniActive = document.body.classList.contains("og-unified-active");
+
+            if (typeof window.syncUnifiedDashboardUI === "function") {
+                window.syncUnifiedDashboardUI();
+            }
+
+            const needTabRender = !mainEl || mainEl.innerHTML.trim() === "" || (!uniActive && mainEl.children.length === 0) || (uniActive && (!uniEl || uniEl.innerHTML.trim() === ""));
+            if (needTabRender && typeof renderDashboardContent === "function") {
+                renderDashboardContent(tabToRender, false);
+                if (typeof window.syncUnifiedDashboardUI === "function") {
+                    window.syncUnifiedDashboardUI();
+                }
+            }
+
+            if (mainEl && mainEl.innerHTML.trim() === "") {
+                mainEl.innerHTML = '<div class="p-4"><div class="bg-[#171717] text-white p-4 rounded-3xl border-2 border-[#FF7900]"><p class="text-xs font-black text-[#FF9800]">OLENG GO • LENGKONG</p><p class="text-xs mt-1">Memuat panel...</p><button type="button" onclick="location.reload()" class="mt-3 px-3 py-1.5 bg-[#FF7900] text-white rounded-xl text-xs font-black cursor-pointer">Muat Ulang</button></div></div>';
+            }
+        } catch (e) {}
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        setTimeout(fillIfBlank, 50);
+        setTimeout(fillIfBlank, 250);
+        setTimeout(fillIfBlank, 700);
+    });
+    window.addEventListener("load", function () {
+        setTimeout(fillIfBlank, 100);
+        setTimeout(fillIfBlank, 500);
+    });
+})();
+</script>
+
 </body>
 </html>
