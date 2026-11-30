@@ -6250,5 +6250,103 @@ let isAdminPurgeInProgress = false;
 })();
 </script>
 
+
+<script id="og-remove-store-cards-exact">
+(function () {
+    const DEL_KEY = "oleng_del_stores_v5";
+
+    function getDeletedStores() {
+        try {
+            const v = JSON.parse(localStorage.getItem(DEL_KEY) || "[]");
+            return Array.isArray(v) ? v.map(function (s) { return String(s || "").trim().toUpperCase(); }).filter(Boolean) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function findStoreCardElement(storeName) {
+        if (!document.body || !storeName) return null;
+        const targetUpper = String(storeName).trim().toUpperCase();
+        const all = Array.from(document.body.querySelectorAll("div, li, article"));
+
+        for (let i = 0; i < all.length; i++) {
+            const el = all[i];
+            if (!el || el.id === "og-admin-store-dock-box") continue;
+            if (el.closest && el.closest("#og-admin-store-dock-box")) continue;
+
+            const txt = String(el.textContent || "").toUpperCase();
+            if (txt.indexOf(targetUpper) === -1) continue;
+
+            const hasSaldo = /SALDO:s*RP/i.test(el.textContent || "");
+            const hasHpOrStatus = /HP:s*d+/i.test(el.textContent || "") || /(BUKA|TUTUP|TERKUNCI)/i.test(el.textContent || "");
+            const childCount = el.querySelectorAll("*").length;
+
+            // Pastikan ini kartu per-toko, bukan pembungkus seluruh daftar atau seluruh halaman
+            const otherStoreCount =
+                (txt.indexOf("TOKO SIMADU LENGKONG") !== -1 ? 1 : 0) +
+                (txt.indexOf("MARTABAK SIMADU") !== -1 ? 1 : 0);
+
+            if (hasSaldo && hasHpOrStatus && otherStoreCount === 1 && childCount >= 3 && childCount <= 45) {
+                return el;
+            }
+        }
+        return null;
+    }
+
+    function hideAllDeletedStoreCardsAndHeader() {
+        try {
+            const dels = getDeletedStores();
+            const remainingNames = ["Toko SIMADU Lengkong", "MARTABAK SIMADU"].filter(function (nm) {
+                const u = nm.toUpperCase();
+                return !dels.some(function (d) { return u === d || u.indexOf(d) !== -1 || d.indexOf(u) !== -1; });
+            });
+
+            if (typeof db === "object" && db && Array.isArray(db.merchants) && dels.length > 0) {
+                db.merchants = db.merchants.filter(function (m) {
+                    const mn = String((m && (m.name || m.storeName)) || "").trim().toUpperCase();
+                    return !dels.some(function (d) { return mn === d || mn.indexOf(d) !== -1 || d.indexOf(mn) !== -1; });
+                });
+                try { localStorage.setItem("oleng_go_db", JSON.stringify(db)); } catch (e) {}
+            }
+
+            dels.forEach(function (d) {
+                const knownCandidates = ["Toko SIMADU Lengkong", "MARTABAK SIMADU"];
+                knownCandidates.forEach(function (nm) {
+                    const u = nm.toUpperCase();
+                    if (u === d || u.indexOf(d) !== -1 || d.indexOf(u) !== -1) {
+                        const card = findStoreCardElement(nm);
+                        if (card) {
+                            card.style.setProperty("display", "none", "important");
+                            card.remove();
+                        }
+                    }
+                });
+            });
+
+            const totalRemaining = (typeof db === "object" && db && Array.isArray(db.merchants) && db.merchants.length > 0)
+                ? db.merchants.length
+                : remainingNames.length;
+
+            const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, p, div, span"));
+            headings.forEach(function (h) {
+                if (h.children.length === 0 && /^Daftar Tokos*(d+)$/i.test((h.textContent || "").trim())) {
+                    h.textContent = "Daftar Toko (" + totalRemaining + ")";
+                }
+            });
+        } catch (e) {}
+    }
+
+    const origDeleteStore = window.deleteStoreV5;
+    window.deleteStoreV5 = async function (name) {
+        const res = typeof origDeleteStore === "function" ? await origDeleteStore(name) : false;
+        hideAllDeletedStoreCardsAndHeader();
+        return res;
+    };
+
+    setInterval(hideAllDeletedStoreCardsAndHeader, 700);
+    setTimeout(hideAllDeletedStoreCardsAndHeader, 150);
+})();
+</script>
+
 </body>
 </html>
