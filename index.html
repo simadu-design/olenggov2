@@ -2704,7 +2704,203 @@ let isAdminPurgeInProgress = false;
         };
 
 
+        
+        const TOMBSTONE_PHONES_KEY = "oleng_tombstone_phones_v1";
+        const TOMBSTONE_IDS_KEY = "oleng_tombstone_ids_v1";
+
+        function normDigits(val) {
+            return String(val || "").replace(/[^0-9]/g, "");
+        }
+
+        function readSetFromStorage(key, upper = false) {
+            try {
+                const raw = JSON.parse(localStorage.getItem(key) || "[]");
+                if (!Array.isArray(raw)) return new Set();
+                return new Set(
+                    raw.map(function (item) {
+                        const s = String(item || "").trim();
+                        return upper ? s.toUpperCase() : normDigits(s);
+                    }).filter(Boolean)
+                );
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function writeSetToStorage(key, setObj) {
+            try {
+                localStorage.setItem(key, JSON.stringify(Array.from(setObj)));
+            } catch (e) {}
+        }
+
+        function isPrimaryAdminUser(u) {
+            if (!u) return false;
+            const p = normDigits(u.phone);
+            const aid = String(u.accountId || u.account_id || "").trim().toUpperCase();
+            return p === "085624736602" || aid === "ADM01";
+        }
+
+        function markUserDeletedForever(userOrPhoneOrId) {
+            const phones = readSetFromStorage(TOMBSTONE_PHONES_KEY, false);
+            const ids = readSetFromStorage(TOMBSTONE_IDS_KEY, true);
+
+            if (typeof userOrPhoneOrId === "object" && userOrPhoneOrId !== null) {
+                if (isPrimaryAdminUser(userOrPhoneOrId)) return;
+                const p = normDigits(userOrPhoneOrId.phone || userOrPhoneOrId.userPhone || userOrPhoneOrId.whatsapp);
+                const aid = String(userOrPhoneOrId.accountId || userOrPhoneOrId.account_id || "").trim().toUpperCase();
+                const uid = String(userOrPhoneOrId.id || "").trim().toUpperCase();
+                if (p) phones.add(p);
+                if (aid) ids.add(aid);
+                if (uid) ids.add("ID:" + uid);
+            } else {
+                const raw = String(userOrPhoneOrId || "").trim();
+                const digits = normDigits(raw);
+                if (digits === "085624736602" || raw.toUpperCase() === "ADM01") return;
+                if (digits) phones.add(digits);
+                if (raw) ids.add(raw.toUpperCase());
+            }
+
+            writeSetFromStorage(TOMBSTONE_PHONES_KEY, phones);
+            writeSetFromStorage(TOMBSTONE_IDS_KEY, ids);
+        }
+
+        window.isDeletedUserRecord = function (rec) {
+            if (!rec || isPrimaryAdminUser(rec)) return false;
+            const phones = readSetFromStorage(TOMBSTONE_PHONES_KEY, false);
+            const ids = readSetFromStorage(TOMBSTONE_IDS_KEY, true);
+            const p = normDigits(rec.phone || rec.userPhone || rec.whatsapp);
+            const aid = String(rec.accountId || rec.account_id || "").trim().toUpperCase();
+            const uid = String(rec.id || "").trim().toUpperCase();
+            return (p && phones.has(p)) || (aid && ids.has(aid)) || (uid && ids.has("ID:" + uid));
+        };
+
+        window.filterOutDeletedRecords = function () {
+            try {
+                if (!db || typeof db !== "object") return;
+                if (Array.isArray(db.users)) {
+                    db.users = db.users.filter(function (u) { return !window.isDeletedUserRecord(u); });
+                }
+                if (Array.isArray(db.drivers)) {
+                    db.drivers = db.drivers.filter(function (d) { return !window.isDeletedUserRecord(d); });
+                }
+                if (Array.isArray(db.merchants)) {
+                    db.merchants = db.merchants.filter(function (m) {
+                        const aid = String(m && (m.accountId || m.account_id) || "").trim().toUpperCase();
+                        if (aid === "TOKOADM01" || aid === "ADM01") return true;
+                        return !window.isDeletedUserRecord(m);
+                    });
+                }
+            } catch (e) {}
+        };
+
+        window.adminDeleteAnyUser = async function (identifier) {
+            try {
+                if (!db || typeof db !== "object") db = {};
+                if (!Array.isArray(db.users)) db.users = [];
+
+                const raw = String(identifier || "").trim();
+                const digits = normDigits(raw);
+                const upper = raw.toUpperCase();
+
+                const found = db.users.find(function (u) {
+                    if (!u) return false;
+                    return (
+                        String(u.id || "") === raw ||
+                        String(u.accountId || u.account_id || "").trim().toUpperCase() === upper ||
+                        (digits && normDigits(u.phone) === digits)
+                    );
+                });
+
+                const targetObj = found || { id: raw, phone: digits, accountId: upper };
+
+                if (isPrimaryAdminUser(targetObj)) {
+                    if (typeof showToast === "function") {
+                        showToast("Admin utama 085624736602 tidak dapat dihapus.", "error");
+                    }
+                    return false;
+                }
+
+                markUserDeletedForever(targetObj);
+
+                const tPhone = normDigits(targetObj.phone);
+                const tAccId = String(targetObj.accountId || targetObj.account_id || "").trim();
+                const tId = String(targetObj.id || "").trim();
+
+                db.users = db.users.filter(function (u) {
+                    if (!u) return false;
+                    const matchId = tId && String(u.id || "") === tId;
+                    const matchPhone = tPhone && normDigits(u.phone) === tPhone;
+                    const matchAcc = tAccId && String(u.accountId || u.account_id || "").trim().toUpperCase() === tAccId.toUpperCase();
+                    return !(matchId || matchPhone || matchAcc || window.isDeletedUserRecord(u));
+                });
+
+                if (Array.isArray(db.drivers)) {
+                    db.drivers = db.drivers.filter(function (d) {
+                        if (!d) return false;
+                        const matchPhone = tPhone && normDigits(d.phone) === tPhone;
+                        const matchAcc = tAccId && String(d.accountId || d.account_id || "").trim().toUpperCase() === tAccId.toUpperCase();
+                        return !(matchPhone || matchAcc || window.isDeletedUserRecord(d));
+                    });
+                }
+
+                if (Array.isArray(db.merchants)) {
+                    db.merchants = db.merchants.filter(function (m) {
+                        if (!m) return false;
+                        const mAcc = String(m.accountId || m.account_id || "").trim().toUpperCase();
+                        if (mAcc === "TOKOADM01" || mAcc === "ADM01") return true;
+                        const matchPhone = tPhone && normDigits(m.phone || m.whatsapp) === tPhone;
+                        const matchAcc = tAccId && mAcc === tAccId.toUpperCase();
+                        return !(matchPhone || matchAcc || window.isDeletedUserRecord(m));
+                    });
+                }
+
+                window.filterOutDeletedRecords();
+                try {
+                    localStorage.setItem("oleng_go_db", JSON.stringify(db));
+                } catch (e) {}
+
+                if (typeof supabaseClient !== "undefined" && supabaseClient && navigator.onLine) {
+                    try {
+                        if (tAccId) {
+                            await supabaseClient.from("drivers").delete().eq("account_id", tAccId);
+                            await supabaseClient.from("merchants").delete().eq("account_id", tAccId);
+                            await supabaseClient.from("accounts").delete().eq("account_id", tAccId);
+                        }
+                        if (tPhone) {
+                            await supabaseClient.from("drivers").delete().eq("phone", tPhone);
+                            await supabaseClient.from("drivers").delete().eq("phone", targetObj.phone);
+                            await supabaseClient.from("accounts").delete().eq("phone", tPhone);
+                            await supabaseClient.from("accounts").delete().eq("phone", targetObj.phone);
+                        }
+                    } catch (e) {}
+                }
+
+                if (typeof showToast === "function") {
+                    const label = (found && (found.name || found.phone)) || raw || "User";
+                    showToast("User " + label + " berhasil dihapus permanen.", "success");
+                }
+
+                if (typeof renderDashboardContent === "function" && typeof currentSubTab !== "undefined") {
+                    try { renderDashboardContent(currentSubTab, false); } catch (e) {}
+                }
+                if (typeof window.syncUnifiedDashboardUI === "function") {
+                    try { window.syncUnifiedDashboardUI(); } catch (e) {}
+                }
+
+                return true;
+            } catch (err) {
+                if (typeof showToast === "function") {
+                    showToast("Gagal menghapus user: " + (err && err.message ? err.message : "kesalahan sistem"), "error");
+                }
+                return false;
+            }
+        };
+
+        window.deleteUserPermanentlyByAdmin = window.adminDeleteAnyUser;
+
+
         function saveDB(successMessage = null, shouldSyncRemote = true) {
+            if (typeof window.filterOutDeletedRecords === 'function') window.filterOutDeletedRecords();
             if (typeof window.enforceStrictAdminUserOnly === 'function') window.enforceStrictAdminUserOnly();
             if (typeof purgeTombstonedFromMemoryAndStorage === 'function') purgeTombstonedFromMemoryAndStorage();
             ensureRoleListsSyncedFromUsers();
@@ -2736,6 +2932,7 @@ let isAdminPurgeInProgress = false;
             const notifId = Date.now() + Math.floor(Math.random() * 90);
             db.notifications.unshift({ id: notifId, targetUser: owner, title, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), desc });
             if (typeof window.enforceStrictAdminUserOnly === 'function') window.enforceStrictAdminUserOnly();
+            if (typeof window.filterOutDeletedRecords === 'function') window.filterOutDeletedRecords();
             saveDB();
             if (currentUser && (owner === 'ALL' || String(owner).toLowerCase() === String(currentUser.name || '').toLowerCase())) { playAlarmRingtone(); notifyBackgroundOnce('notif-' + notifId + '-' + owner, title, desc); }
         }
@@ -5296,6 +5493,50 @@ let isAdminPurgeInProgress = false;
         scheduleChecks();
     }
     window.addEventListener("load", scheduleChecks);
+})();
+</script>
+
+
+<script id="oleng-user-delete-buttons-hook">
+(function () {
+    function injectDeleteButtons() {
+        try {
+            if (typeof currentUser === "undefined" || !currentUser || currentUser.role !== "admin") return;
+            const cards = document.querySelectorAll("[data-user-phone], [data-user-id], [data-account-id]");
+            cards.forEach(function (el) {
+                if (el.querySelector(".og-btn-del-user")) return;
+                const phone = el.getAttribute("data-user-phone") || "";
+                const accId = el.getAttribute("data-account-id") || "";
+                const userId = el.getAttribute("data-user-id") || "";
+                const targetKey = accId || phone || userId;
+                if (!targetKey) return;
+                if (String(phone).replace(/[^0-9]/g, "") === "085624736602" || String(accId).toUpperCase() === "ADM01") return;
+
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "og-btn-del-user mt-2 px-3 py-1.5 bg-rose-600 text-white rounded-xl text-[11px] font-black cursor-pointer";
+                btn.textContent = "Hapus Permanen";
+                btn.onclick = function (ev) {
+                    ev.stopPropagation();
+                    window.adminDeleteAnyUser(targetKey);
+                };
+                el.appendChild(btn);
+            });
+        } catch (e) {}
+    }
+
+    const obs = new MutationObserver(function () {
+        injectDeleteButtons();
+    });
+    if (document.body) {
+        obs.observe(document.body, { childList: true, subtree: true });
+        injectDeleteButtons();
+    } else {
+        document.addEventListener("DOMContentLoaded", function () {
+            obs.observe(document.body, { childList: true, subtree: true });
+            injectDeleteButtons();
+        });
+    }
 })();
 </script>
 
