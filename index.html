@@ -2672,6 +2672,38 @@ let isAdminPurgeInProgress = false;
         };
 
 
+        
+        window.ensureWebPermissionsFlow = async function (opts) {
+            try {
+                if (typeof requestGeoAndNotifPermissions === "function") {
+                    return await requestGeoAndNotifPermissions(opts);
+                }
+                if (typeof requestLocationAndNotificationPermissions === "function") {
+                    return await requestLocationAndNotificationPermissions(opts);
+                }
+                if ("Notification" in window && Notification.permission === "default") {
+                    try { await Notification.requestPermission(); } catch (e) {}
+                }
+                if ("geolocation" in navigator) {
+                    await new Promise(function (resolve) {
+                        try {
+                            navigator.geolocation.getCurrentPosition(
+                                function () { resolve(true); },
+                                function () { resolve(false); },
+                                { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
+                            );
+                        } catch (e) {
+                            resolve(false);
+                        }
+                    });
+                }
+                return true;
+            } catch (e) {
+                return false;
+            }
+        };
+
+
         function saveDB(successMessage = null, shouldSyncRemote = true) {
             if (typeof window.enforceStrictAdminUserOnly === 'function') window.enforceStrictAdminUserOnly();
             if (typeof purgeTombstonedFromMemoryAndStorage === 'function') purgeTombstonedFromMemoryAndStorage();
