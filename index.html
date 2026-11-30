@@ -1520,21 +1520,13 @@
         const defaultDB = {
             mainBanner: DEFAULT_MAIN_BANNER, qrisImage: DEFAULT_QRIS_IMAGE, pricing: { ...defaultPricing }, commissionLogs: [], walletMutations: [], authLogs: [], driverChangeLogs: [], reviews: [],
             users: [
-                { id: 1, accountId: 'CUST01', name: 'Budi Santoso', phone: '085611112222', role: 'customer', status: 'Aktif', address: 'Kp. Lengkong RT 02/01', password: '123', photo: './olengorange2.png' },
-                { id: 2, accountId: 'DRIV01', name: 'Asep Supriatna', phone: '085622223333', role: 'driver', status: 'Aktif', address: 'Alun-Alun Lengkong', ktp: '3202110101900001', plate: 'F 4321 ABC', bikeType: 'Honda Beat', balance: 150000, password: '123', vehicle: 'Honda Beat - F 4321 ABC', photo: './olengorange2.png' },
-                { id: 3, accountId: 'MRCH01', name: 'MADU TOKO', ownerName: 'H. Madu', ktp: '3202110202880002', phone: '085633334444', role: 'merchant', status: 'Aktif', address: 'Jl. Raya Lengkong No. 12, Sukabumi', lat: -7.1240, lng: 106.8460, balance: 350000, password: '123', shopName: 'MADU TOKO', photo: './olengorange2.png' },
                 { ...DEFAULT_ADMIN_ACCOUNT }
             ],
-            merchants: [{ ...DEFAULT_ADMIN_STORE }, { id: 1, accountId: 'MRCH01', name: 'MADU TOKO', ownerName: 'H. Madu', ktp: '3202110202880002', subtitle: 'Warung Nasi Sunda Lengkong', category: 'Makanan Berat', description: 'Kuliner khas Lengkong siap antar.', status: 'Buka', banner: './olengorange2.png', image: './olengorange2.png', rating: 4.9, ratingCount: 1, lat: -7.1240, lng: 106.8460, address: 'Jl. Raya Lengkong No. 12, Sukabumi', operationalHours: '08:00 - 21:00 WIB', whatsapp: '6285624736602', balance: 350000 }],
+            merchants: [{ ...DEFAULT_ADMIN_STORE }],
             foods: [
-                { id: 9011, merchantId: 901, name: 'Nasi Kuning SIMADU Spesial', category: 'Makanan Berat', price: 18000, promoPrice: 0, unit: 'porsi', variant: 'Original', desc: 'Nasi kuning harum, telur balado, ayam suwir & sambal kacang.', stock: 25, available: true, image: './olengorange2.png' },
-                { id: 101, merchantId: 1, name: 'Paket Nasi Liwet Lengkap Komplit', category: 'Makanan Berat', price: 25000, promoPrice: 0, unit: 'paket', variant: 'Pedas Sedang', desc: 'Nasi liwet hangat, ikan asin jambal, tahu tempe, lalapan...', stock: 15, available: true, image: './olengorange2.png' },
-                { id: 102, merchantId: 1, name: 'Ayam Bakar Madu Kampung', category: 'Makanan Berat', price: 20000, promoPrice: 0, unit: 'porsi', variant: 'Madu Asli', desc: 'Ayam kampung asli bumbu rempah bakar madu manis...', stock: 12, available: true, image: './olengorange2.png' }
+                { id: 9011, merchantId: 901, name: 'Nasi Kuning SIMADU Spesial', category: 'Makanan Berat', price: 18000, promoPrice: 0, unit: 'porsi', variant: 'Original', desc: 'Nasi kuning harum, telur balado, ayam suwir & sambal kacang.', stock: 25, available: true, image: './olengorange2.png' }
             ],
-            drivers: [
-                { id: 1, accountId: 'DRIV01', name: 'Asep Supriatna', ktp: '3202110101900001', plate: 'F 4321 ABC', bikeType: 'Honda Beat', status: 'Online', availability: 'available', activeOrderId: null, vehicle: 'Honda Beat - F 4321 ABC', rating: 4.9, ratingCount: 1, location: 'Alun-Alun Lengkong', lat: -7.1235, lng: 106.8458, phone: '6285624736602', balance: 150000, photo: './olengorange2.png' },
-                { id: 2, accountId: 'DRIV02', name: 'Ujang Hendra', ktp: '3202110404910004', plate: 'F 8891 ZY', bikeType: 'Yamaha Mio', status: 'Online', availability: 'available', activeOrderId: null, vehicle: 'Yamaha Mio - F 8891 ZY', rating: 4.8, ratingCount: 1, location: 'Pasar Lengkong', lat: -7.1265, lng: 106.8490, phone: '6285624736602', balance: 120000, photo: './olengorange2.png' }
-            ],
+            drivers: [],
             orders: [], notifications: [], chats: [], cart: [], activeMerchant: null
         };
 
@@ -2046,6 +2038,97 @@
                 }
             } catch (err) { console.warn('Supabase pull info:', err?.message || err); }
         }
+
+        
+        window.wipeAllDemoDataKeepOnlyAdmin = async function (silent = false) {
+            const adminUser = {
+                ...DEFAULT_ADMIN_ACCOUNT,
+                phone: '085624736602',
+                role: 'admin',
+                status: 'Aktif'
+            };
+            const adminStore = { ...DEFAULT_ADMIN_STORE };
+            const adminFood = {
+                id: 9011,
+                merchantId: 901,
+                name: 'Nasi Kuning SIMADU Spesial',
+                category: 'Makanan Berat',
+                price: 18000,
+                promoPrice: 0,
+                unit: 'porsi',
+                variant: 'Original',
+                desc: 'Nasi kuning harum, telur balado, ayam suwir & sambal kacang.',
+                stock: 25,
+                available: true,
+                image: './olengorange2.png'
+            };
+
+            const pricingNow = (typeof getSyncedPricingConfig === 'function')
+                ? getSyncedPricingConfig()
+                : { ...defaultPricing };
+            const bannerNow = (typeof customMainBanner !== 'undefined' && customMainBanner)
+                ? customMainBanner
+                : DEFAULT_MAIN_BANNER;
+            const qrisNow = (typeof customQrisImage !== 'undefined' && customQrisImage)
+                ? customQrisImage
+                : DEFAULT_QRIS_IMAGE;
+
+            db.users = [adminUser];
+            db.merchants = [adminStore];
+            db.foods = [adminFood];
+            db.drivers = [];
+            db.orders = [];
+            db.notifications = [];
+            db.chats = [];
+            db.cart = [];
+            db.activeMerchant = null;
+            db.commissionLogs = [];
+            db.walletMutations = [];
+            db.authLogs = [];
+            db.driverChangeLogs = [];
+            db.pricingChangeLogs = [];
+            db.configChangeLogs = [];
+            db.reviews = [];
+            db.mainBanner = bannerNow;
+            db.qrisImage = qrisNow;
+            db.pricing = pricingNow;
+
+            readChatIds = [];
+            readNotifIds = [];
+            shownPopupChatIds = [];
+            shownPopupOrderIds = [];
+            notifiedBackgroundKeys = [];
+            sentNotifDedupeKeys = [];
+            deletedChatIds = [];
+            offlineSyncQueue = [];
+
+            localStorage.removeItem('oleng_user_session');
+            localStorage.removeItem('oleng_last_tab');
+            localStorage.removeItem('oleng_admin_view_mode');
+            localStorage.removeItem('oleng_market_addon_db_v1');
+            localStorage.removeItem('oleng_market_deleted_codes_v1');
+            localStorage.removeItem('oleng_market_favorites_v1');
+            localStorage.removeItem('olenggo_pusat_pengaturan_v3');
+            localStorage.setItem('oleng_go_db', JSON.stringify(db));
+
+            if (typeof supabaseClient !== 'undefined' && supabaseClient && navigator.onLine) {
+                try {
+                    await supabaseClient.from('chats').delete().neq('id', 0);
+                    await supabaseClient.from('orders').delete().neq('id', 0);
+                    await supabaseClient.from('foods').delete().neq('id', 0);
+                    await supabaseClient.from('drivers').delete().neq('id', 0);
+                    await supabaseClient.from('merchants').delete().neq('account_id', ADMIN_OWN_STORE_ID);
+                    await supabaseClient.from('accounts').delete().neq('account_id', 'ADM01');
+                } catch (e) {}
+                if (typeof syncAllToSupabase === 'function') {
+                    await syncAllToSupabase();
+                }
+            }
+
+            if (!silent && typeof showToast === 'function') {
+                showToast('Semua akun percobaan & riwayat dikosongkan. Hanya Admin 085624736602 yang tersisa.', 'success');
+            }
+        };
 
         function saveDB(successMessage = null, shouldSyncRemote = true) {
             ensureRoleListsSyncedFromUsers();
