@@ -6259,5 +6259,141 @@ let isAdminPurgeInProgress = false;
 </script>
 
 
+
+<script id="og-direct-buka-fix-v4">
+(function () {
+    function cleanText(s) {
+        return String(s || "").replace(/…|.../g, "").replace(/s+/g, " ").trim();
+    }
+
+    function getStoreDataFromCard(card) {
+        if (!card) return { name: "Toko", raw: null };
+        const titleEl = card.querySelector("h1, h2, h3, h4, .font-bold, .font-semibold");
+        const name = cleanText((titleEl && titleEl.innerText) || card.innerText.split("
+")[0] || "Toko").replace(/BUKA/i, "").trim();
+        let raw = null;
+        const pools = [];
+        if (typeof db === "object" && db) {
+            if (Array.isArray(db.merchants)) pools.push(...db.merchants);
+            if (Array.isArray(db.stores)) pools.push(...db.stores);
+        }
+        if (typeof merchants !== "undefined" && Array.isArray(merchants)) {
+            pools.push(...merchants);
+        }
+        const low = name.toLowerCase();
+        for (const item of pools) {
+            if (!item || typeof item !== "object") continue;
+            const n = cleanText(item.name || item.storeName || item.title || "").toLowerCase();
+            if (n && (n === low || n.indexOf(low) === 0 || low.indexOf(n) === 0)) {
+                raw = item;
+                break;
+            }
+        }
+        return { name: name || "Toko", raw: raw };
+    }
+
+    function openStorePanel(card, btn) {
+        const info = getStoreDataFromCard(card);
+        if (typeof db === "object" && db) {
+            db.activeStore = info.raw || { name: info.name };
+            db.selectedStore = info.raw || { name: info.name };
+            db.selectedStoreId = (info.raw && (info.raw.id || info.raw.name)) || info.name;
+            try { localStorage.setItem("oleng_go_db", JSON.stringify(db)); } catch (e) {}
+        }
+
+        const fns = ["openStoreMenu", "openStoreDetail", "openMerchant", "selectStore", "viewStore", "showStoreMenu", "openShop"];
+        for (const fn of fns) {
+            if (typeof window[fn] === "function") {
+                try {
+                    window[fn](info.raw ? (info.raw.id || info.raw) : info.name);
+                } catch (e) {}
+            }
+        }
+
+        const existing = document.getElementById("og-store-panel-v4");
+        if (existing) existing.remove();
+
+        const modal = document.createElement("div");
+        modal.id = "og-store-panel-v4";
+        modal.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.72);display:flex;align-items:flex-end;justify-content:center;pointer-events:auto;";
+
+        const menus = (info.raw && (Array.isArray(info.raw.menus) ? info.raw.menus : Array.isArray(info.raw.items) ? info.raw.items : Array.isArray(info.raw.products) ? info.raw.products : [])) || [];
+        const menuRows = menus.length
+            ? menus.map((m, idx) => {
+                const mName = cleanText((m && (m.name || m.title)) || ("Menu " + (idx + 1)));
+                const mPrice = Number((m && (m.price || m.harga)) || 0);
+                return "<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:8px;background:#fff;">" +
+                    "<div><div style="font-weight:700;color:#111827;">" + mName + "</div><div style="font-size:13px;color:#ea580c;font-weight:700;">Rp " + mPrice.toLocaleString("id-ID") + "</div></div>" +
+                    "<button type="button" data-add-menu="" + idx + "" style="background:#ea580c;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;pointer-events:auto;">+ Keranjang</button>" +
+                    "</div>";
+            }).join("")
+            : "<div style="padding:12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;color:#9a3412;font-size:13px;">Panel toko <b>" + info.name + "</b> terbuka. Belum ada daftar menu item pada data toko ini.</div>";
+
+        modal.innerHTML =
+            "<div style="width:100%;max-width:520px;max-height:82vh;overflow-y:auto;background:#fff;border-radius:18px 18px 0 0;padding:16px;box-sizing:border-box;pointer-events:auto;">" +
+            "<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">" +
+            "<div><div style="font-size:17px;font-weight:800;color:#111827;">" + info.name + "</div><div style="font-size:12px;color:#6b7280;">" + ((info.raw && info.raw.address) || "Kecamatan Lengkong, Sukabumi") + "</div></div>" +
+            "<button type="button" id="og-close-panel-v4" style="background:#111827;color:#fff;border:none;border-radius:8px;padding:7px 13px;font-weight:700;pointer-events:auto;">Tutup</button>" +
+            "</div>" +
+            menuRows +
+            "</div>";
+
+        document.body.appendChild(modal);
+
+        modal.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            if (ev.target === modal || (ev.target && ev.target.id === "og-close-panel-v4")) {
+                modal.remove();
+                return;
+            }
+            const btnAdd = ev.target && ev.target.closest && ev.target.closest("[data-add-menu]");
+            if (btnAdd) {
+                const idx = Number(btnAdd.getAttribute("data-add-menu"));
+                const item = menus[idx];
+                if (item && typeof db === "object" && db) {
+                    if (!Array.isArray(db.cart)) db.cart = [];
+                    db.cart.push({
+                        storeName: info.name,
+                        name: item.name || item.title || "Menu",
+                        price: Number(item.price || item.harga || 0),
+                        qty: 1
+                    });
+                    try { localStorage.setItem("oleng_go_db", JSON.stringify(db)); } catch (e) {}
+                    if (typeof renderCart === "function") {
+                        try { renderCart(); } catch (e) {}
+                    }
+                    alert("Ditambahkan: " + (item.name || item.title || "Menu"));
+                }
+            }
+        });
+    }
+
+    function wireBukaButtons() {
+        const btns = document.querySelectorAll("button, [role="button"], a");
+        btns.forEach(function (btn) {
+            const t = cleanText(btn.innerText).toUpperCase();
+            if (t === "BUKA" || t === "PILIH TOKO" || t === "LIHAT MENU") {
+                btn.style.setProperty("pointer-events", "auto", "important");
+                btn.style.setProperty("touch-action", "manipulation", "important");
+                if (!btn.dataset.ogV4Bound) {
+                    btn.dataset.ogV4Bound = "1";
+                    btn.onclick = function (ev) {
+                        if (ev) {
+                            ev.preventDefault();
+                            ev.stopPropagation();
+                        }
+                        const card = btn.closest(".rounded-2xl, .rounded-xl, [class*="card"]") || btn.parentElement;
+                        openStorePanel(card, btn);
+                    };
+                }
+            }
+        });
+    }
+
+    wireBukaButtons();
+    setInterval(wireBukaButtons, 1000);
+})();
+</script>
+
 </body>
 </html>
