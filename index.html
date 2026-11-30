@@ -6378,5 +6378,104 @@ let isAdminPurgeInProgress = false;
 })();
 </script>
 
+
+<script id="og-panel-buka-toko-fix">
+(function () {
+    function sameId(a, b) {
+        if (a === b) return true;
+        if (a == null || b == null) return false;
+        return String(a).trim() === String(b).trim();
+    }
+
+    function showDetailPanel(merchant) {
+        const panel = document.getElementById("view-merchant-detail");
+        if (!panel) return;
+        if (!panel.innerHTML || !panel.innerHTML.trim()) {
+            const title = (merchant && merchant.name) || "Detail Toko";
+            const addr = (merchant && merchant.address) || "Lengkong, Sukabumi";
+            const foods = (typeof db === "object" && db && Array.isArray(db.foods) && merchant)
+                ? db.foods.filter(function (f) { return Number(f.merchantId) === Number(merchant.id); })
+                : [];
+            const menuHtml = foods.length
+                ? foods.map(function (f) {
+                    const price = Number(f.promoPrice > 0 ? f.promoPrice : (f.price || 0));
+                    return "<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:8px;background:#fff;">" +
+                        "<div><div style="font-weight:700;color:#111827;">" + (f.name || "Menu") + "</div><div style="font-size:13px;color:#ea580c;font-weight:700;">Rp " + price.toLocaleString("id-ID") + "</div></div>" +
+                        "<button type="button" onclick="typeof addToCart==='function'&&addToCart(" + f.id + ")" style="background:#ea580c;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:700;">+ Keranjang</button>" +
+                        "</div>";
+                }).join("")
+                : "<div style="padding:12px;background:#fff7ed;border-radius:12px;color:#9a3412;font-size:13px;"><b>" + title + "</b> — " + addr + "</div>";
+
+            panel.innerHTML =
+                "<div style="position:fixed;inset:0;z-index:9999;background:#fff;overflow-y:auto;padding:16px;">" +
+                "<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">" +
+                "<h2 style="margin:0;font-size:18px;font-weight:800;color:#111827;">" + title + "</h2>" +
+                "<button type="button" onclick="(typeof closeMerchantDetail==='function'?closeMerchantDetail():document.getElementById('view-merchant-detail').classList.add('hidden'))" style="background:#111827;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:700;">Tutup</button>" +
+                "</div>" +
+                menuHtml +
+                "</div>";
+        }
+        panel.classList.remove("hidden");
+        panel.style.display = "block";
+        panel.style.visibility = "visible";
+        panel.style.opacity = "1";
+        panel.style.pointerEvents = "auto";
+    }
+
+    const origOpen = typeof window.openMerchantDetail === "function" ? window.openMerchantDetail : null;
+    if (origOpen && !origOpen._ogPanelFixed) {
+        const wrappedOpen = function (merchantId) {
+            let merchant = null;
+            if (typeof db === "object" && db && Array.isArray(db.merchants)) {
+                merchant = db.merchants.find(function (m) { return m && sameId(m.id, merchantId); }) || null;
+                if (!merchant && typeof merchantId === "string") {
+                    const key = merchantId.trim().toLowerCase();
+                    merchant = db.merchants.find(function (m) {
+                        return m && String(m.name || "").trim().toLowerCase().indexOf(key) === 0;
+                    }) || null;
+                }
+                if (merchant) {
+                    db.activeMerchant = merchant;
+                    merchantId = merchant.id;
+                }
+            }
+            try { origOpen.call(this, merchantId); } catch (e) {}
+            showDetailPanel(merchant);
+        };
+        wrappedOpen._ogPanelFixed = true;
+        window.openMerchantDetail = wrappedOpen;
+    }
+
+    document.addEventListener("click", function (ev) {
+        const el = ev.target && ev.target.closest ? ev.target : null;
+        if (!el) return;
+        const btn = el.closest("button");
+        const isBuka = btn && /^BUKA$/i.test(String(btn.innerText || "").trim());
+        const card = el.closest("[onclick*="openMerchantDetail"]");
+        if (!isBuka && !card) return;
+
+        const host = card || (btn && btn.closest("[onclick*="openMerchantDetail"]")) || (btn && btn.parentElement);
+        let targetId = null;
+        if (host && host.getAttribute) {
+            const oc = host.getAttribute("onclick") || "";
+            const m = oc.match(/openMerchantDetail(s*([^)]+)s*)/);
+            if (m && m[1]) {
+                const raw = m[1].trim();
+                targetId = /^d+$/.test(raw) ? Number(raw) : raw.replace(/^['"`]|['"`]$/g, "");
+            }
+        }
+        if (targetId == null && host) {
+            const heading = host.querySelector("h1, h2, h3, h4, .font-bold, .font-semibold");
+            if (heading) targetId = heading.innerText.trim();
+        }
+        if (targetId != null && typeof window.openMerchantDetail === "function") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            window.openMerchantDetail(targetId);
+        }
+    }, true);
+})();
+</script>
+
 </body>
 </html>
