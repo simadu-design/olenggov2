@@ -2028,9 +2028,9 @@
                 localStorage.setItem('oleng_go_db', JSON.stringify(db));
 
                 const newlyArrivedChats = (db.chats || []).filter(c => !prevChatIds.has(String(c.id)) && isMessageForCurrentUser(c));
-                if (newlyArrivedChats.length > 0) { const latestC = newlyArrivedChats[newlyArrivedChats.length - 1]; notifyBackgroundOnce('chat-' + latestC.id, `Chat Masuk dari ${latestC.from}`, String(latestC.text || '').startsWith('data:image') ? '📷 Mengirim foto' : latestC.text); playAlarmRingtone(); checkAndTriggerIncomingChatPopup(latestC); }
+                if (newlyArrivedChats.length > 0) { const latestC = newlyArrivedChats[newlyArrivedChats.length - 1]; notifyBackgroundOnce('chat-' + latestC.id, `Chat Masuk dari ${latestC.from}`, String(latestC.text || '').startsWith('data:image') ? '📷 Mengirim foto' : latestC.text); playIncomingAlertRingtone("chat"); checkAndTriggerIncomingChatPopup(latestC); }
                 const newlyArrivedOrders = (db.orders || []).filter(o => !prevOrderIds.has(String(o.id)) && isOrderTargetedToCurrentUser(o));
-                if (newlyArrivedOrders.length > 0) { const latestO = newlyArrivedOrders[0]; notifyBackgroundOnce('order-' + latestO.id, `Order Masuk ${latestO.id}`, `${latestO.items} • Tujuan: ${latestO.dest || ''}`); playAlarmRingtone(); triggerIncomingOrderPopupForOrder(latestO, true); }
+                if (newlyArrivedOrders.length > 0) { const latestO = newlyArrivedOrders[0]; notifyBackgroundOnce('order-' + latestO.id, `Order Masuk ${latestO.id}`, `${latestO.items} • Tujuan: ${latestO.dest || ''}`); playIncomingAlertRingtone("order"); triggerIncomingOrderPopupForOrder(latestO, true); }
                 else { checkAndShowIncomingOrderPopup(false); }
                 updateHomeHeaderBadgesOnly();
                 if (typeof syncUnifiedDashboardUI === 'function' && !isUserCurrentlyTypingOrEditing()) syncUnifiedDashboardUI();
@@ -2080,19 +2080,45 @@
             if (currentUser && (owner === 'ALL' || String(owner).toLowerCase() === String(currentUser.name || '').toLowerCase())) { playAlarmRingtone(); notifyBackgroundOnce('notif-' + notifId + '-' + owner, title, desc); }
         }
 
-        function playAlarmRingtone() {
+        let lastIncomingAlertTime = 0;
+        let lastIncomingAlertKind = "";
+        function playIncomingAlertRingtone(kind = "order") {
             if (!alarmEnabled) return;
+            const alertKind = kind === "chat" ? "chat" : "order";
+            const now = Date.now();
+            const cooldownMs = alertKind === "chat" ? 900 : 1400;
+            if (lastIncomingAlertKind === alertKind && (now - lastIncomingAlertTime) < cooldownMs) return;
+            lastIncomingAlertTime = now;
+            lastIncomingAlertKind = alertKind;
             try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                [880, 1174.66, 880, 1318.51, 1174.66].forEach((freq, i) => {
-                    const osc = ctx.createOscillator(), gain = ctx.createGain();
-                    osc.type = 'triangle';
-                    const start = ctx.currentTime + i * 0.15;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const isChat = alertKind === "chat";
+                const notes = isChat ? [987.77, 1318.51, 1567.98] : [880, 1174.66, 880, 1318.51, 1174.66];
+                const stepSec = isChat ? 0.11 : 0.18;
+                const noteDurSec = isChat ? 0.09 : 0.16;
+                const waveType = isChat ? "sine" : "triangle";
+                const peakGain = isChat ? 0.15 : 0.22;
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = waveType;
+                    const start = ctx.currentTime + i * stepSec;
+                    const end = start + noteDurSec;
                     osc.frequency.setValueAtTime(freq, start);
-                    gain.gain.setValueAtTime(0.18, start); gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
-                    osc.connect(gain); gain.connect(ctx.destination); osc.start(start); osc.stop(start + 0.14);
+                    gain.gain.setValueAtTime(0.001, start);
+                    gain.gain.linearRampToValueAtTime(peakGain, start + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, end);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(end + 0.01);
                 });
             } catch (e) {}
+        }
+        function playAlarmRingtone(kind = "order") {
+            playIncomingAlertRingtone(kind);
         }
 
         function toggleNotificationAlarm() {
@@ -3482,7 +3508,7 @@
         function showToast(msg, type = 'success') {
             const textLow = String(msg || '').toLowerCase();
             if ((textLow.includes('gps') || textLow.includes('izin lokasi') || textLow.includes('lokasi belum aktif')) && type !== 'success') { if (gpsNoticeShownInSession) return; gpsNoticeShownInSession = true; msg = 'Lokasi belum aktif. Ketuk langsung Titik Awal di peta.'; type = 'info'; }
-            if (type !== 'info') playAlarmRingtone();
+            // Alarm hanya dipicu pada chat masuk dan order masuk
             const container = document.getElementById('toast-container'), toast = document.createElement('div');
             toast.className = `px-4 py-3 rounded-2xl shadow-xl text-white text-xs font-extrabold flex items-center gap-2 ${type === 'success' ? 'bg-[#171717] border-l-4 border-[#FF7900]' : type === 'error' ? 'bg-rose-600' : 'bg-[#FF7900]'}`;
             toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-[#FF9800]' : 'fa-circle-info'}"></i> ${msg}`;
