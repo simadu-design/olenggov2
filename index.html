@@ -1995,7 +1995,7 @@
                         if (refreshedSelf) {
                             const localHasCustomPhoto = currentUser.photo && String(currentUser.photo).startsWith('data:image'), remoteHasCustomPhoto = refreshedSelf.photo && String(refreshedSelf.photo).startsWith('data:image');
                             currentUser = { ...refreshedSelf, photo: (localHasCustomPhoto && !remoteHasCustomPhoto) ? currentUser.photo : refreshedSelf.photo, balance: typeof refreshedSelf.balance === 'number' ? Math.max(Number(refreshedSelf.balance || 0), Number(currentUser.balance || 0)) : currentUser.balance };
-                            localStorage.setItem('oleng_user_session', JSON.stringify(currentUser));
+                            (function(){ const { password, ...safeSess } = (currentUser || {}); localStorage.setItem('oleng_user_session', JSON.stringify(safeSess)); })();
                         }
                     }
                 }
@@ -2247,7 +2247,7 @@
                 syncAllToSupabase().catch(() => {});
             } catch (e) { console.warn('Init error:', e); }
             finally { const splash = document.getElementById('oleng-splash-screen'); if (splash) { splash.classList.add('opacity-0'); setTimeout(() => { splash.style.display = 'none'; }, 400); } }
-            setInterval(() => { processDriverResponseTimeouts(); flushOfflineSyncQueue(); if (!document.hidden && !isUserCurrentlyTypingOrEditing()) pullInitialFromSupabase(false); }, 6000);
+            setInterval(() => { processDriverResponseTimeouts(); flushOfflineSyncQueue(); if (!document.hidden && !isUserCurrentlyTypingOrEditing()) pullInitialFromSupabase(false); }, 15000);
         });
 
         function switchAuthTab(tab) {
@@ -2321,7 +2321,7 @@
                 currentUser = { ...foundUser }; adminViewMode = role === 'admin' ? 'admin' : null;
                 currentSubTab = role === 'admin' ? 'admin-dash' : role === 'merchant' ? 'merchant-manage' : role === 'driver' ? 'driver-orders' : 'home';
                 tabNavigationHistory = [currentSubTab]; ensureRoleListsSyncedFromUsers();
-                localStorage.setItem('oleng_user_session', JSON.stringify(currentUser)); localStorage.setItem('oleng_last_tab', currentSubTab); localStorage.setItem('oleng_go_db', JSON.stringify(db));
+                (function(){ const { password, ...safeSess } = (currentUser || {}); localStorage.setItem('oleng_user_session', JSON.stringify(safeSess)); })(); localStorage.setItem('oleng_last_tab', currentSubTab); localStorage.setItem('oleng_go_db', JSON.stringify(db));
                 showToast(`Berhasil masuk dengan Nomor HP ${currentUser.phone} (${role.toUpperCase()})!`, 'success');
                 enterDashboard(true);
                 recordAccountAuthEventToSupabase('LOGIN', currentUser).catch(() => {});
@@ -2810,7 +2810,7 @@
         function removeFromCart(idx) { db.cart.splice(idx, 1); saveDB('Item dihapus dari keranjang.', false); updateCartUI(); }
 
         async function submitFoodOrder() {
-            if (isSubmittingOrder) return;
+            if (isSubmittingOrder) return showToast('Pesanan sedang diproses...', 'info');
             if (db.cart.length === 0) return showToast('Keranjang masih kosong!', 'error');
             const driver = validateSelectedDriverBeforeSubmit(); if (!driver) return;
             isSubmittingOrder = true;
@@ -2861,7 +2861,7 @@
         }
 
         async function submitOjekOrder() {
-            if (isSubmittingOrder) return;
+            if (isSubmittingOrder) return showToast('Pesanan sedang diproses...', 'info');
             persistOjekRouteDraft();
             const driver = validateSelectedDriverBeforeSubmit(); if (!driver) return;
             isSubmittingOrder = true;
@@ -3044,7 +3044,7 @@
             if (!newName) return showToast('Nama toko wajib diisi!', 'error');
             m.name = newName; m.ownerName = ownerVal; m.category = sanitizePlainText(document.getElementById('edit-m-category')?.value || m.category || 'Kuliner & Oleh-Oleh'); m.whatsapp = normalizePhone(document.getElementById('edit-m-wa')?.value || m.whatsapp || currentUser.phone || ADMIN_MAIN_WA) || ADMIN_MAIN_WA; m.description = sanitizePlainText(document.getElementById('edit-m-desc')?.value || ''); m.address = sanitizePlainText(document.getElementById('edit-m-address')?.value || ''); m.operationalHours = sanitizePlainText(document.getElementById('edit-m-hours')?.value || '');
             if (tempStorePhoto) m.image = tempStorePhoto; if (tempStoreBanner) m.banner = tempStoreBanner;
-            if (currentUser && currentUser.role === 'merchant') { currentUser.shopName = newName; currentUser.ownerName = ownerVal; const uIdx = db.users.findIndex(u => u.id === currentUser.id); if (uIdx !== -1) { db.users[uIdx].shopName = newName; db.users[uIdx].ownerName = ownerVal; } localStorage.setItem('oleng_user_session', JSON.stringify(currentUser)); }
+            if (currentUser && currentUser.role === 'merchant') { currentUser.shopName = newName; currentUser.ownerName = ownerVal; const uIdx = db.users.findIndex(u => u.id === currentUser.id); if (uIdx !== -1) { db.users[uIdx].shopName = newName; db.users[uIdx].ownerName = ownerVal; } (function(){ const { password, ...safeSess } = (currentUser || {}); localStorage.setItem('oleng_user_session', JSON.stringify(safeSess)); })(); }
             tempStorePhoto = null; tempStoreBanner = null; hasPendingMediaSelection = false;
             saveDB('Profil & foto toko berhasil disimpan!'); renderMerchantManage(document.getElementById('main-content'));
         }
@@ -3143,7 +3143,7 @@
             if (tempUserProfilePhoto) currentUser.photo = tempUserProfilePhoto;
             tempUserProfilePhoto = null; hasPendingMediaSelection = false;
             const userIdx = db.users.findIndex(u => u.id === currentUser.id); if (userIdx !== -1) db.users[userIdx] = { ...currentUser };
-            localStorage.setItem('oleng_user_session', JSON.stringify(currentUser)); localStorage.setItem('oleng_go_db', JSON.stringify(db));
+            (function(){ const { password, ...safeSess } = (currentUser || {}); localStorage.setItem('oleng_user_session', JSON.stringify(safeSess)); })(); localStorage.setItem('oleng_go_db', JSON.stringify(db));
             showToast('Perubahan akun tersimpan!', 'success'); renderProfile(document.getElementById('main-content')); syncAllToSupabase();
         }
 
@@ -3811,7 +3811,7 @@
                             if (typeof window.adminSwitchViewMode === 'function') window.adminSwitchViewMode(rk);
                         } else {
                             currentUser.role = rk;
-                            localStorage.setItem('oleng_user_session', JSON.stringify(currentUser));
+                            (function(){ const { password, ...safeSess } = (currentUser || {}); localStorage.setItem('oleng_user_session', JSON.stringify(safeSess)); })();
                             renderDashboardContent('home', false);
                             if (typeof showToast === 'function') showToast(`Peran aktif: ${labels[rk] || rk}.`, 'success');
                         }
@@ -3843,7 +3843,7 @@
 
             async function saveAndSync(c, okMsg) {
                 if (typeof db !== 'undefined') localStorage.setItem('oleng_go_db', JSON.stringify(db));
-                if (typeof currentUser !== 'undefined' && currentUser) localStorage.setItem('oleng_user_session', JSON.stringify(currentUser));
+                if (typeof currentUser !== 'undefined' && currentUser) (function(){ const { password, ...safeSess } = (currentUser || {}); localStorage.setItem('oleng_user_session', JSON.stringify(safeSess)); })();
                 savePP();
                 if (typeof supabaseClient !== 'undefined' && supabaseClient && navigator.onLine && typeof syncAllToSupabase === 'function') {
                     await syncAllToSupabase();
