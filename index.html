@@ -303,10 +303,10 @@
             <div id="admin-switcher-bar" class="bg-[#171717] text-white px-3 py-2 flex items-center justify-between text-xs z-30 shadow-inner hidden border-b border-[#FF7900]">
                 <span class="font-bold text-[#FF9800] text-[10px] uppercase"><i class="fa-solid fa-shield-halved"></i> ADMIN MODE:</span>
                 <div class="flex gap-1.5 overflow-x-auto hide-scrollbar">
-                    <button onclick="adminSwitchViewMode('customer')" id="mode-btn-customer" class="px-2.5 py-1 bg-[#292929] hover:bg-[#FF7900] rounded-lg text-[10px] font-extrabold cursor-pointer">Konsumen</button>
-                    <button onclick="adminSwitchViewMode('driver')" id="mode-btn-driver" class="px-2.5 py-1 bg-[#292929] hover:bg-[#FF7900] rounded-lg text-[10px] font-extrabold cursor-pointer">Driver</button>
-                    <button onclick="adminSwitchViewMode('merchant')" id="mode-btn-merchant" class="px-2.5 py-1 bg-[#292929] hover:bg-[#FF7900] rounded-lg text-[10px] font-extrabold cursor-pointer">Toko</button>
-                    <button onclick="adminSwitchViewMode('admin')" id="mode-btn-admin" class="px-2.5 py-1 bg-[#FF7900] text-white rounded-lg text-[10px] font-extrabold cursor-pointer">Master Control</button>
+                    <button type="button" onclick="window.adminSwitchViewMode('customer')" id="mode-btn-customer" class="px-2.5 py-1 bg-[#292929] hover:bg-[#FF7900] rounded-lg text-[10px] font-extrabold cursor-pointer">Konsumen</button>
+                    <button type="button" onclick="window.adminSwitchViewMode('driver')" id="mode-btn-driver" class="px-2.5 py-1 bg-[#292929] hover:bg-[#FF7900] rounded-lg text-[10px] font-extrabold cursor-pointer">Driver</button>
+                    <button type="button" onclick="window.adminSwitchViewMode('merchant')" id="mode-btn-merchant" class="px-2.5 py-1 bg-[#292929] hover:bg-[#FF7900] rounded-lg text-[10px] font-extrabold cursor-pointer">Toko</button>
+                    <button type="button" onclick="window.adminSwitchViewMode('admin')" id="mode-btn-admin" class="px-2.5 py-1 bg-[#FF7900] text-white rounded-lg text-[10px] font-extrabold cursor-pointer">Master Control</button>
                 </div>
             </div>
 
