@@ -1926,6 +1926,7 @@
         }
 
         async function pullInitialFromSupabase(forceRefreshUI = false) {
+            if (typeof isAdminPurgeInProgress !== 'undefined' && isAdminPurgeInProgress) return;
             if (typeof isAdminPurgeInProgress !== "undefined" && isAdminPurgeInProgress) return;
             processDriverResponseTimeouts();
             if (!supabaseClient || document.hidden) return;
@@ -2434,7 +2435,144 @@ let isAdminPurgeInProgress = false;
             return db.users;
         };
 
+        
+        const DELETED_PHONES_KEY = "oleng_deleted_account_phones_v1";
+        const DELETED_ACC_IDS_KEY = "oleng_deleted_account_ids_v1";
+
+        function normPhoneDigits(v) {
+            return String(v || "").replace(/[^0-9]/g, "");
+        }
+
+        function getDeletedPhonesSet() {
+            try {
+                const arr = JSON.parse(localStorage.getItem(DELETED_PHONES_KEY) || "[]");
+                return new Set(Array.isArray(arr) ? arr.map(normPhoneDigits).filter(Boolean) : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function getDeletedAccIdsSet() {
+            try {
+                const arr = JSON.parse(localStorage.getItem(DELETED_ACC_IDS_KEY) || "[]");
+                return new Set(Array.isArray(arr) ? arr.map(x => String(x || "").trim().toUpperCase()).filter(Boolean) : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function recordDeletedAccountTombstone(userObj) {
+            if (!userObj) return;
+            const p = normPhoneDigits(userObj.phone);
+            const aid = String(userObj.accountId || userObj.account_id || "").trim().toUpperCase();
+            if (p === "085624736602" || aid === "ADM01") return;
+
+            const phones = getDeletedPhonesSet();
+            if (p) phones.add(p);
+            localStorage.setItem(DELETED_PHONES_KEY, JSON.stringify([...phones]));
+
+            const accIds = getDeletedAccIdsSet();
+            if (aid) accIds.add(aid);
+            localStorage.setItem(DELETED_ACC_IDS_KEY, JSON.stringify([...accIds]));
+        }
+
+        function isTombstonedAccount(item) {
+            if (!item) return false;
+            const p = normPhoneDigits(item.phone || item.userPhone || item.whatsapp);
+            const aid = String(item.accountId || item.account_id || "").trim().toUpperCase();
+            if (p === "085624736602" || aid === "ADM01") return false;
+            const phones = getDeletedPhonesSet();
+            const accIds = getDeletedAccIdsSet();
+            return (p && phones.has(p)) || (aid && accIds.has(aid));
+        }
+
+        function purgeTombstonedFromMemoryAndStorage() {
+            if (!db || typeof db !== "object") return;
+            if (Array.isArray(db.users)) {
+                db.users = db.users.filter(u => !isTombstonedAccount(u));
+                if (!db.users.some(u => normPhoneDigits(u.phone) === "085624736602" || String(u.role || "").toLowerCase() === "admin")) {
+                    db.users.unshift({ ...DEFAULT_ADMIN_ACCOUNT, phone: "085624736602", role: "admin", status: "Aktif" });
+                }
+            }
+            if (Array.isArray(db.drivers)) {
+                db.drivers = db.drivers.filter(d => !isTombstonedAccount(d));
+            }
+            if (Array.isArray(db.merchants)) {
+                db.merchants = db.merchants.filter(m => {
+                    const aid = String(m.accountId || m.account_id || "").trim().toUpperCase();
+                    if (aid === "TOKOADM01" || aid === "ADM01") return true;
+                    return !isTombstonedAccount(m);
+                });
+            }
+        }
+
+        window.deleteUserPermanentlyByAdmin = async function (targetIdOrPhone) {
+            if (!db || !Array.isArray(db.users)) return false;
+            const raw = String(targetIdOrPhone || "").trim();
+            const rawDigits = normPhoneDigits(raw);
+
+            const targetUser = db.users.find(u =>
+                String(u.id) === raw ||
+                String(u.accountId || u.account_id || "").toUpperCase() === raw.toUpperCase() ||
+                (rawDigits && normPhoneDigits(u.phone) === rawDigits)
+            );
+
+            if (!targetUser) {
+                if (typeof showToast === "function") showToast("Akun tidak ditemukan.", "info");
+                return false;
+            }
+
+            if (normPhoneDigits(targetUser.phone) === "085624736602" && String(targetUser.role || "").toLowerCase() === "admin") {
+                if (typeof showToast === "function") showToast("Akun Admin utama 085624736602 tidak boleh dihapus.", "error");
+                return false;
+            }
+
+            recordDeletedAccountTombstone(targetUser);
+
+            const tPhone = normPhoneDigits(targetUser.phone);
+            const tAccId = String(targetUser.accountId || targetUser.account_id || "").trim();
+
+            db.users = db.users.filter(u => u.id !== targetUser.id && normPhoneDigits(u.phone) !== tPhone);
+            if (Array.isArray(db.drivers)) {
+                db.drivers = db.drivers.filter(d => normPhoneDigits(d.phone) !== tPhone && String(d.accountId || d.account_id || "") !== tAccId);
+            }
+            if (Array.isArray(db.merchants)) {
+                db.merchants = db.merchants.filter(m => {
+                    const mAcc = String(m.accountId || m.account_id || "").trim().toUpperCase();
+                    if (mAcc === "TOKOADM01") return true;
+                    return normPhoneDigits(m.phone || m.whatsapp) !== tPhone && mAcc !== tAccId.toUpperCase();
+                });
+            }
+
+            purgeTombstonedFromMemoryAndStorage();
+            if (typeof saveDB === "function") saveDB();
+
+            if (typeof supabaseClient !== "undefined" && supabaseClient && navigator.onLine) {
+                try {
+                    if (tAccId) {
+                        await supabaseClient.from("drivers").delete().eq("account_id", tAccId);
+                        await supabaseClient.from("merchants").delete().eq("account_id", tAccId);
+                        await supabaseClient.from("accounts").delete().eq("account_id", tAccId);
+                    }
+                    if (tPhone) {
+                        await supabaseClient.from("drivers").delete().eq("phone", targetUser.phone);
+                        await supabaseClient.from("accounts").delete().eq("phone", targetUser.phone);
+                    }
+                } catch (e) {}
+            }
+
+            if (typeof showToast === "function") {
+                showToast("Akun " + (targetUser.name || targetUser.phone) + " dihapus permanen.", "success");
+            }
+            if (typeof renderDashboardContent === "function" && typeof currentSubTab !== "undefined") {
+                renderDashboardContent(currentSubTab, false);
+            }
+            return true;
+        };
+
+
         function saveDB(successMessage = null, shouldSyncRemote = true) {
+            if (typeof purgeTombstonedFromMemoryAndStorage === 'function') purgeTombstonedFromMemoryAndStorage();
             ensureRoleListsSyncedFromUsers();
             db.pricing = getSyncedPricingConfig();
             db.mainBanner = customMainBanner || db.mainBanner || DEFAULT_MAIN_BANNER;
