@@ -6363,5 +6363,15 @@ let isAdminPurgeInProgress = false;
 })();
 </script>
 
+
+<script id="og-safe-detail-view-ensure">
+(function () {
+    const view = document.getElementById("view-merchant-detail");
+    if (view && view.style.display === "none") {
+        view.style.display = "";
+    }
+})();
+</script>
+
 </body>
 </html>
