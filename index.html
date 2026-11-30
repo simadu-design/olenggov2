@@ -2173,7 +2173,8 @@
         }
 
         function closeMerchantDetail() { document.getElementById('view-merchant-detail').classList.add('hidden'); }
-
+    </script>
+    <script>
         function applyMaximQuickOjekDefaults() {
             if (!confirmedOrderDriverId && !draftSelectedDriverId) {
                 const list = getAvailableOnlineDriversSorted(userCurrentLatLng[0], userCurrentLatLng[1]);
@@ -2355,7 +2356,7 @@
 
         function deleteMenuFood(foodId) { if (!confirm('Yakin ingin menghapus produk ini dari daftar jualan toko?')) return; db.foods = db.foods.filter(f => Number(f.id) !== Number(foodId)); saveDB('Produk berhasil dihapus!'); renderDashboardContent(currentSubTab, false); }
         function goToAdminTopUpChat() { openPartnerDepositModal(); }
-    <script>
+
         function renderProfile(container) {
             tempUserProfilePhoto = null; hasPendingMediaSelection = false;
             const activeRole = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role, balanceVal = getProfileSyncedBalance();
