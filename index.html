@@ -5973,6 +5973,7 @@ let isAdminPurgeInProgress = false;
 </script>
 
 
+
 <script id="og-admin-store-dock-v5">
 (function () {
     const DEL_KEY = "oleng_del_stores_v5";
@@ -5997,28 +5998,71 @@ let isAdminPurgeInProgress = false;
         return String(s || "").trim().toUpperCase();
     }
 
+    function isDeletedName(name, dels) {
+        const k = norm(name);
+        if (!k) return false;
+        const list = dels || arrRead(DEL_KEY);
+        return list.some(function (dk) {
+            const d = norm(dk);
+            return d && (k === d || k.indexOf(d) !== -1 || d.indexOf(k) !== -1);
+        });
+    }
+
+    function hideDeletedStoreCardsInDOM() {
+        try {
+            const dels = arrRead(DEL_KEY);
+            if (!dels.length || !document.body) return;
+
+            const nodes = Array.from(document.querySelectorAll("div, li, article, section"));
+            nodes.forEach(function (el) {
+                if (!el || el.id === "og-admin-store-dock-box") return;
+                if (el.closest && el.closest("#og-admin-store-dock-box")) return;
+                const txt = el.textContent || "";
+                const hasStoreMarker = /Saldo:s*Rp/i.test(txt) && (/HP:s*d+/i.test(txt) || /Buka|Tutup|Terkunci/i.test(txt));
+                if (!hasStoreMarker) return;
+                const childCount = el.querySelectorAll("*").length;
+                if (childCount < 3 || childCount > 32) return;
+
+                const matchedDel = dels.some(function (dk) {
+                    const d = norm(dk);
+                    return d && norm(txt).indexOf(d) !== -1;
+                });
+                if (matchedDel) {
+                    el.style.display = "none";
+                }
+            });
+        } catch (e) {}
+    }
+
     function collectStores() {
+        const dels = arrRead(DEL_KEY);
         const out = [];
+        const seen = new Set();
+
         if (typeof db === "object" && db && Array.isArray(db.merchants) && db.merchants.length > 0) {
             db.merchants.forEach(function (m, i) {
                 if (!m) return;
-                out.push({
-                    id: m.id,
-                    accountId: m.accountId || m.account_id || "",
-                    name: String(m.name || m.storeName || ("Toko " + (i + 1))),
-                    raw: m
-                });
+                const nm = String(m.name || m.storeName || ("Toko " + (i + 1))).trim();
+                const nk = norm(nm);
+                if (!nk || seen.has(nk) || isDeletedName(nm, dels)) return;
+                seen.add(nk);
+                out.push({ id: m.id, accountId: m.accountId || m.account_id || "", name: nm, raw: m });
             });
         }
-        if (out.length === 0) {
-            out.push({ name: "Toko SIMADU Lengkong", raw: null });
-            out.push({ name: "MARTABAK SIMADU", raw: null });
-        }
-        const dels = arrRead(DEL_KEY);
-        return out.filter(function (item) {
-            const k = norm(item.name);
-            return !dels.some(function (dk) { return dk && (k === dk || k.indexOf(dk) !== -1); });
+
+        const fallbackNames = ["Toko SIMADU Lengkong", "MARTABAK SIMADU"];
+        fallbackNames.forEach(function (fn) {
+            const nk = norm(fn);
+            if (!seen.has(nk) && !isDeletedName(fn, dels)) {
+                const bodyTxt = document.body ? (document.body.innerText || "") : "";
+                if (norm(bodyTxt).indexOf(nk) !== -1) {
+                    seen.add(nk);
+                    out.push({ name: fn, raw: null });
+                }
+            }
         });
+
+        return out;
     }
 
     function isAdminView() {
@@ -6058,7 +6102,7 @@ let isAdminPurgeInProgress = false;
         }
 
         if (typeof showToast === "function") {
-            showToast(locked ? ('Toko "' + name + '" dikunci oleh Admin.') : ('Kunci toko "' + name + '" dibuka.'), "success");
+            showToast(locked ? ('Toko "' + name + '" dikunci.') : ('Kunci "' + name + '" dibuka.'), "success");
         }
         window.renderStoreDockV5();
     };
@@ -6073,17 +6117,16 @@ let isAdminPurgeInProgress = false;
         let target = null;
         if (typeof db === "object" && db && Array.isArray(db.merchants)) {
             target = db.merchants.find(function (m) {
-                const mn = norm(m && (m.name || m.storeName));
-                return mn === k || mn.indexOf(k) !== -1;
+                return isDeletedName(m && (m.name || m.storeName), dels);
             }) || null;
 
             db.merchants = db.merchants.filter(function (m) {
-                const mn = norm(m && (m.name || m.storeName));
-                const list = arrRead(DEL_KEY);
-                return !list.some(function (dk) { return dk && (mn === dk || mn.indexOf(dk) !== -1); });
+                return !isDeletedName(m && (m.name || m.storeName), dels);
             });
             try { localStorage.setItem("oleng_go_db", JSON.stringify(db)); } catch (e) {}
         }
+
+        hideDeletedStoreCardsInDOM();
 
         if (typeof supabaseClient !== "undefined" && supabaseClient && navigator.onLine && target) {
             try {
@@ -6102,10 +6145,7 @@ let isAdminPurgeInProgress = false;
         }
 
         if (typeof showToast === "function") {
-            showToast('Toko "' + name + '" dihapus permanen.', "success");
-        }
-        if (typeof renderDashboardContent === "function" && typeof currentSubTab !== "undefined") {
-            try { renderDashboardContent(currentSubTab, false); } catch (e) {}
+            showToast('Toko "' + name + '" dihapus.', "success");
         }
         window.renderStoreDockV5();
     };
@@ -6114,13 +6154,13 @@ let isAdminPurgeInProgress = false;
         try {
             if (!document.body) return;
 
+            const dels = arrRead(DEL_KEY);
+            const locks = arrRead(LOCK_KEY);
+
             if (typeof db === "object" && db && Array.isArray(db.merchants)) {
-                const dels = arrRead(DEL_KEY);
-                const locks = arrRead(LOCK_KEY);
                 if (dels.length > 0) {
                     const filtered = db.merchants.filter(function (m) {
-                        const mn = norm(m && (m.name || m.storeName));
-                        return !dels.some(function (dk) { return dk && (mn === dk || mn.indexOf(dk) !== -1); });
+                        return !isDeletedName(m && (m.name || m.storeName), dels);
                     });
                     if (filtered.length !== db.merchants.length) {
                         db.merchants = filtered;
@@ -6140,6 +6180,8 @@ let isAdminPurgeInProgress = false;
                 }
             }
 
+            hideDeletedStoreCardsInDOM();
+
             let dock = document.getElementById("og-admin-store-dock-box");
             if (!isAdminView()) {
                 if (dock) dock.style.display = "none";
@@ -6149,37 +6191,36 @@ let isAdminPurgeInProgress = false;
             if (!dock) {
                 dock = document.createElement("div");
                 dock.id = "og-admin-store-dock-box";
-                dock.style.cssText = "position:fixed;left:10px;right:10px;bottom:64px;z-index:9999;background:#141414;color:#ffffff;border:2px solid #FF7900;border-radius:16px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,0.45);max-height:42vh;overflow-y:auto;";
+                dock.style.cssText = "position:fixed;left:12px;right:12px;bottom:64px;z-index:9999;background:#141414;color:#ffffff;border:1.5px solid #FF7900;border-radius:14px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,0.38);max-height:30vh;overflow-y:auto;";
                 document.body.appendChild(dock);
             }
             dock.style.display = "block";
 
             const stores = collectStores();
-            const locks = arrRead(LOCK_KEY);
 
             if (stores.length === 0) {
-                dock.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:11px;color:#FF9800;">KONTROL TOKO ADMIN</strong><button type="button" id="og-dock-min-btn" style="background:#333;color:#fff;border:none;border-radius:8px;padding:3px 8px;font-size:10px;font-weight:700;">Tutup</button></div><div style="font-size:11px;color:#e2e8f0;margin-top:6px;">Semua toko sudah dihapus.</div>';
+                dock.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:10px;font-weight:800;color:#FF9800;letter-spacing:0.4px;">KONTROL TOKO (ADMIN)</span><button type="button" id="og-dock-min-btn" style="background:#262626;color:#e2e8f0;border:none;border-radius:7px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;">Sembunyikan</button></div><div style="font-size:11px;color:#cbd5e1;margin-top:4px;">Tidak ada toko tersisa.</div>';
                 const minBtn = document.getElementById("og-dock-min-btn");
                 if (minBtn) minBtn.onclick = function () { dock.style.display = "none"; };
                 return;
             }
 
             const rows = stores.map(function (st) {
-                const locked = locks.indexOf(norm(st.name)) !== -1;
+                const locked = locks.some(function (lk) { return lk && (norm(st.name) === norm(lk) || norm(st.name).indexOf(norm(lk)) !== -1); });
                 const safeName = st.name.replace(/</g, "&lt;").replace(/"/g, "&quot;");
                 const enc = encodeURIComponent(st.name);
                 return [
-                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#222;padding:8px 10px;border-radius:12px;margin-top:6px;">',
-                    '  <div style="min-width:0;flex:1;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + safeName + (locked ? ' <span style="color:#fbbf24;">[TERKUNCI]</span>' : '') + '</div>',
-                    '  <div style="display:flex;gap:6px;flex-shrink:0;">',
-                    '    <button type="button" data-act="lock" data-name="' + enc + '" style="border:none;border-radius:9px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;background:' + (locked ? '#f59e0b' : '#334155') + ';color:' + (locked ? '#000' : '#fff') + ';">' + (locked ? 'Buka Kunci' : 'Kunci Toko') + '</button>',
-                    '    <button type="button" data-act="del" data-name="' + enc + '" style="border:none;border-radius:9px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;background:#e11d48;color:#fff;">Hapus Toko</button>',
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1f1f1f;padding:6px 8px;border-radius:10px;margin-top:5px;">',
+                    '  <div style="min-width:0;flex:1;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + safeName + (locked ? ' <span style="color:#fbbf24;">[Terkunci]</span>' : '') + '</div>',
+                    '  <div style="display:flex;gap:5px;flex-shrink:0;">',
+                    '    <button type="button" data-act="lock" data-name="' + enc + '" style="border:none;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;background:' + (locked ? '#f59e0b' : '#2e2e2e') + ';color:' + (locked ? '#000' : '#fff') + ';">' + (locked ? 'Buka Kunci' : 'Kunci Toko') + '</button>',
+                    '    <button type="button" data-act="del" data-name="' + enc + '" style="border:none;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;background:#e11d48;color:#fff;">Hapus Toko</button>',
                     '  </div>',
                     '</div>'
                 ].join("");
             }).join("");
 
-            dock.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:11px;color:#FF9800;">KONTROL HAPUS & KUNCI TOKO (ADMIN)</strong><button type="button" id="og-dock-hide-btn" style="background:#333;color:#fff;border:none;border-radius:8px;padding:3px 8px;font-size:10px;font-weight:700;">Sembunyikan</button></div>' + rows;
+            dock.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:10px;font-weight:800;color:#FF9800;letter-spacing:0.4px;">KONTROL HAPUS & KUNCI TOKO (ADMIN)</span><button type="button" id="og-dock-hide-btn" style="background:#262626;color:#e2e8f0;border:none;border-radius:7px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;">Sembunyikan</button></div>' + rows;
 
             const hideBtn = document.getElementById("og-dock-hide-btn");
             if (hideBtn) {
@@ -6201,7 +6242,7 @@ let isAdminPurgeInProgress = false;
 
     setInterval(function () {
         if (typeof window.renderStoreDockV5 === "function") window.renderStoreDockV5();
-    }, 1000);
+    }, 900);
 
     setTimeout(function () {
         if (typeof window.renderStoreDockV5 === "function") window.renderStoreDockV5();
