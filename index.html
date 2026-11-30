@@ -126,7 +126,7 @@
         .og-v-list { display: flex; flex-direction: column; gap: 10px; }
         .og-v-card { width: 100%; background: #FFFFFF; border: 2px solid #E5E7EB; border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; cursor: pointer; box-sizing: border-box; }
         .og-v-card:hover, .og-v-card.is-open { border-color: #FF7900; }
-        .og-v-icon { width: 38px; height: 38px; border-radius: 12px; background: #FFF7ED; color: #FF7900; border: 1px solid #FF7900/30; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+        .og-v-icon { width: 38px; height: 38px; border-radius: 12px; background: #FFF7ED; color: #FF7900; border: 1px solid rgba(255, 121, 0, 0.3); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
         .og-v-body { background: #F3F3F3; border: 1.5px solid #E5E7EB; border-radius: 16px; padding: 12px; margin-top: 6px; font-size: 12px; color: #171717; }
     </style>
 </head>
@@ -628,7 +628,118 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
+    <script>
+        function pushAppNavigationState(routeTag = '') {
+            const now = Date.now();
+            if (isHandlingHardwareBack || (now - lastHistoryPushTime) < 180) return;
+            lastHistoryPushTime = now;
+            try {
+                history.pushState({ olengRoute: routeTag || currentSubTab || 'home', at: now }, '');
+            } catch (e) {}
+        }
+
+        function isMerchantDetailOpen() {
+            const el = document.getElementById('view-merchant-detail');
+            return Boolean(el && !el.classList.contains('hidden'));
+        }
+
+        function getHomeTabForCurrentRole() {
+            const r = typeof getEffectiveDashboardRole === 'function' ? getEffectiveDashboardRole() : (currentUser?.role || 'customer');
+            return r === 'admin' ? 'admin-dash' : 'home';
+        }
+
+        async function ensureWebPermissionsFlow(silent = true) {
+            requestBackgroundNotificationPermission();
+            if (navigator.geolocation && localStorage.getItem('oleng_perm_gps') !== 'diizinkan') {
+                navigator.geolocation.getCurrentPosition(pos => {
+                    userCurrentLatLng = [Number(pos.coords.latitude.toFixed(6)), Number(pos.coords.longitude.toFixed(6))];
+                    devicePermissionsStatus.gps = 'diizinkan';
+                    localStorage.setItem('oleng_perm_gps', 'diizinkan');
+                    if (!silent) showToast('Izin GPS aktif.', 'success');
+                }, () => {
+                    if (!silent && !gpsNoticeShownInSession) {
+                        gpsNoticeShownInSession = true;
+                        showToast('Lokasi belum aktif. Ketuk titik di peta.', 'info');
+                    }
+                }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 15000 });
+            }
+        }
+
+        async function requestAllDevicePermissions(showFeedback = true) {
+            requestBackgroundNotificationPermission();
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(pos => {
+                    userCurrentLatLng = [Number(pos.coords.latitude.toFixed(6)), Number(pos.coords.longitude.toFixed(6))];
+                    devicePermissionsStatus.gps = 'diizinkan';
+                    localStorage.setItem('oleng_perm_gps', 'diizinkan');
+                    if (showFeedback) showToast(`GPS aktif (${userCurrentLatLng[0]}, ${userCurrentLatLng[1]}) & notifikasi siap.`, 'success');
+                }, () => {
+                    if (showFeedback) showToast('Notifikasi diperiksa; lokasi bisa dipilih langsung di peta.', 'info');
+                }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 15000 });
+            } else if (showFeedback) {
+                showToast('Notifikasi diperiksa.', 'info');
+            }
+        }
+
+        function autoPickNearestDriver(context = 'ojek') {
+            if (context === 'ojek') persistOjekRouteDraft();
+            const origin = context === 'cart'
+                ? (() => { const m = db.activeMerchant || db.merchants[0]; return [m?.lat ?? userCurrentLatLng[0], m?.lng ?? userCurrentLatLng[1]]; })()
+                : userCurrentLatLng;
+            const list = getAvailableOnlineDriversSorted(origin[0], origin[1]);
+            if (!list || list.length === 0) {
+                showToast('Belum ada driver online yang tersedia saat ini.', 'error');
+                return;
+            }
+            const nearest = list[0];
+            draftSelectedDriverId = Number(nearest.id);
+            confirmedOrderDriverId = Number(nearest.id);
+            selectedDriverId = Number(nearest.id);
+            showToast(`Driver terdekat ${nearest.name} (${nearest.distance} km) dipilih & dikonfirmasi!`, 'success');
+            if (context === 'ojek' && currentSubTab === 'ojek') {
+                renderCustomerOjek(document.getElementById('main-content'), false);
+                setTimeout(restoreOjekRouteDraftToInputs, 80);
+            } else if (context === 'cart') {
+                updateCartUI();
+            }
+        }
+
+        window.addEventListener('popstate', () => {
+            isHandlingHardwareBack = true;
+            try {
+                const openModals = [
+                    ['modal-fullscreen-map', closeFullscreenMap],
+                    ['modal-partner-deposit', closePartnerDepositModal],
+                    ['modal-digital-receipt', () => document.getElementById('modal-digital-receipt')?.classList.add('hidden')],
+                    ['modal-incoming-order', () => document.getElementById('modal-incoming-order')?.classList.add('hidden')],
+                    ['modal-incoming-chat', closeIncomingChatModal],
+                    ['modal-chat-partner-info', () => document.getElementById('modal-chat-partner-info')?.classList.add('hidden')],
+                    ['modal-rating', closeRatingModal],
+                    ['modal-cart', closeCartModal],
+                    ['modal-forgot', () => document.getElementById('modal-forgot')?.classList.add('hidden')],
+                    ['modal-notif', closeNotificationModal]
+                ];
+                for (const [id, fn] of openModals) {
+                    const el = document.getElementById(id);
+                    if (el && !el.classList.contains('hidden')) { fn(); return; }
+                }
+                if (isMerchantDetailOpen()) { closeMerchantDetail(); return; }
+                const chatEl = document.getElementById('view-chat');
+                if (chatEl && !chatEl.classList.contains('hidden')) {
+                    if (isChatRoomActive()) backToChatList();
+                    else closeChat();
+                    return;
+                }
+                if (currentUser && tabNavigationHistory.length > 1) {
+                    tabNavigationHistory.pop();
+                    const prevTab = tabNavigationHistory[tabNavigationHistory.length - 1] || getHomeTabForCurrentRole();
+                    renderDashboardContent(prevTab, false);
+                }
+            } finally {
+                setTimeout(() => { isHandlingHardwareBack = false; }, 120);
+            }
+        });
+
         let ADMIN_MAIN_WA = '6285624736602';
         const ADMIN_OWN_STORE_ID = 'TOKOADM01';
         const SUPABASE_MEDIA_BUCKET = 'oleng-media';
@@ -1502,7 +1613,9 @@
                     .subscribe();
             } catch (err) { console.warn('Realtime info:', err?.message || err); }
         }
-       let currentUser = null, currentSubTab = 'home', adminViewMode = null, activeChatTarget = 'Admin SIMADU';
+    </script>
+    <script>
+        let currentUser = null, currentSubTab = 'home', adminViewMode = null, activeChatTarget = 'Admin SIMADU';
         let chatSearchQuery = '', chatRoomOpened = false;
         let selectedDriverId = null, searchQuery = '', alarmEnabled = localStorage.getItem('oleng_alarm_enabled') !== 'false';
         let shownPopupOrderIds = JSON.parse(localStorage.getItem('oleng_shown_popup_orders') || '[]');
@@ -2257,7 +2370,7 @@
         function lockMerchantMapPin() {
             isRegMerchantLocationLocked = true;
             const btn = document.getElementById('btn-lock-merchant-pin');
-            if (btn) { btn.className = 'px-2.5 py-1 bg-[#171717] text-[#FF9800] rounded-lg font-black cursor-pointer shrink-0'; btn.innerHTML = '<i class="fa-solid fa-check-double"></i> Terkunci'; }
+            if (btn) { btn.className = 'px-2.5 py-1 bg-[#171717] text-[#FF9800] rounded-lg font-extrabold cursor-pointer shrink-0'; btn.innerHTML = '<i class="fa-solid fa-check-double"></i> Terkunci'; }
             const addrInput = document.getElementById('reg-merchant-address');
             if (addrInput && !addrInput.value.trim()) addrInput.value = `${regMerchantLatLng[0]}, ${regMerchantLatLng[1]}`;
             showToast(`Berhasil! Lokasi toko dikunci di ${regMerchantLatLng[0]}, ${regMerchantLatLng[1]}.`, 'success');
@@ -3479,7 +3592,6 @@
             container.appendChild(toast); setTimeout(() => toast.remove(), 2500);
         }
     </script>
-
     <script id="oleng-market-addon-script">
         (function () {
             const MARKET_STORAGE_KEY = 'oleng_market_addon_db_v1';
@@ -3661,7 +3773,7 @@
             }
         })();
     </script>
-   <script id="oleng-multi-role-and-vertical-settings">
+    <script id="oleng-multi-role-and-vertical-settings">
         (function () {
             if (window.__ogMultiRoleVerticalReady) return;
             window.__ogMultiRoleVerticalReady = true;
@@ -4411,4 +4523,3 @@
     </script>
 </body>
 </html>
-
