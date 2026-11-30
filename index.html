@@ -5974,239 +5974,144 @@ let isAdminPurgeInProgress = false;
 
 
 
-<script id="og-remove-store-cards-exact">
-(function () {
-    const DEL_KEY = "oleng_del_stores_v5";
 
-    function getDeletedStores() {
-        try {
-            const v = JSON.parse(localStorage.getItem(DEL_KEY) || "[]");
-            return Array.isArray(v) ? v.map(function (s) { return String(s || "").trim().toUpperCase(); }).filter(Boolean) : [];
-        } catch (e) {
-            return [];
-        }
-    }
-
-    function findStoreCardElement(storeName) {
-        if (!document.body || !storeName) return null;
-        const targetUpper = String(storeName).trim().toUpperCase();
-        const all = Array.from(document.body.querySelectorAll("div, li, article"));
-
-        for (let i = 0; i < all.length; i++) {
-            const el = all[i];
-            if (!el || el.id === "og-admin-store-dock-box") continue;
-            if (el.closest && el.closest("#og-admin-store-dock-box")) continue;
-
-            const txt = String(el.textContent || "").toUpperCase();
-            if (txt.indexOf(targetUpper) === -1) continue;
-
-            const hasSaldo = /SALDO:s*RP/i.test(el.textContent || "");
-            const hasHpOrStatus = /HP:s*d+/i.test(el.textContent || "") || /(BUKA|TUTUP|TERKUNCI)/i.test(el.textContent || "");
-            const childCount = el.querySelectorAll("*").length;
-
-            // Pastikan ini kartu per-toko, bukan pembungkus seluruh daftar atau seluruh halaman
-            const otherStoreCount =
-                (txt.indexOf("TOKO SIMADU LENGKONG") !== -1 ? 1 : 0) +
-                (txt.indexOf("MARTABAK SIMADU") !== -1 ? 1 : 0);
-
-            if (hasSaldo && hasHpOrStatus && otherStoreCount === 1 && childCount >= 3 && childCount <= 45) {
-                return el;
-            }
-        }
-        return null;
-    }
-
-    function hideAllDeletedStoreCardsAndHeader() {
-        try {
-            const dels = getDeletedStores();
-            const remainingNames = ["Toko SIMADU Lengkong", "MARTABAK SIMADU"].filter(function (nm) {
-                const u = nm.toUpperCase();
-                return !dels.some(function (d) { return u === d || u.indexOf(d) !== -1 || d.indexOf(u) !== -1; });
-            });
-
-            if (typeof db === "object" && db && Array.isArray(db.merchants) && dels.length > 0) {
-                db.merchants = db.merchants.filter(function (m) {
-                    const mn = String((m && (m.name || m.storeName)) || "").trim().toUpperCase();
-                    return !dels.some(function (d) { return mn === d || mn.indexOf(d) !== -1 || d.indexOf(mn) !== -1; });
-                });
-                try { localStorage.setItem("oleng_go_db", JSON.stringify(db)); } catch (e) {}
-            }
-
-            dels.forEach(function (d) {
-                const knownCandidates = ["Toko SIMADU Lengkong", "MARTABAK SIMADU"];
-                knownCandidates.forEach(function (nm) {
-                    const u = nm.toUpperCase();
-                    if (u === d || u.indexOf(d) !== -1 || d.indexOf(u) !== -1) {
-                        const card = findStoreCardElement(nm);
-                        if (card) {
-                            card.style.setProperty("display", "none", "important");
-                            card.remove();
-                        }
-                    }
-                });
-            });
-
-            const totalRemaining = (typeof db === "object" && db && Array.isArray(db.merchants) && db.merchants.length > 0)
-                ? db.merchants.length
-                : remainingNames.length;
-
-            const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, p, div, span"));
-            headings.forEach(function (h) {
-                if (h.children.length === 0 && /^Daftar Tokos*(d+)$/i.test((h.textContent || "").trim())) {
-                    h.textContent = "Daftar Toko (" + totalRemaining + ")";
-                }
-            });
-        } catch (e) {}
-    }
-
-    const origDeleteStore = window.deleteStoreV5;
-    window.deleteStoreV5 = async function (name) {
-        const res = typeof origDeleteStore === "function" ? await origDeleteStore(name) : false;
-        hideAllDeletedStoreCardsAndHeader();
-        return res;
-    };
-
-    setInterval(hideAllDeletedStoreCardsAndHeader, 700);
-    setTimeout(hideAllDeletedStoreCardsAndHeader, 150);
-})();
-</script>
-
-
-<script id="og-admin-store-dock-v5">
+<script id="og-mini-store-card-bar-v6">
 (function () {
     const DEL_KEY = "oleng_del_stores_v5";
     const LOCK_KEY = "oleng_lock_stores_v5";
-    const HIDE_DOCK_KEY = "oleng_hide_store_dock_v5";
+    const HIDE_KEY = "oleng_hide_store_dock_v5";
 
-    function arrRead(k) {
+    function readArr(key) {
         try {
-            const v = JSON.parse(localStorage.getItem(k) || "[]");
+            const v = JSON.parse(localStorage.getItem(key) || "[]");
             return Array.isArray(v) ? v : [];
         } catch (e) {
             return [];
         }
     }
 
-    function arrWrite(k, a) {
+    function writeArr(key, arr) {
         try {
-            localStorage.setItem(k, JSON.stringify(Array.from(new Set(a))));
+            localStorage.setItem(key, JSON.stringify(Array.from(new Set(arr))));
         } catch (e) {}
     }
 
-    function isDockHiddenByUser() {
-        try {
-            return localStorage.getItem(HIDE_DOCK_KEY) === "1";
-        } catch (e) {
-            return false;
-        }
+    function norm(v) {
+        return String(v || "").trim().toUpperCase();
     }
 
-    function setDockHiddenByUser(hidden) {
-        try {
-            localStorage.setItem(HIDE_DOCK_KEY, hidden ? "1" : "0");
-        } catch (e) {}
-    }
-
-    function norm(s) {
-        return String(s || "").trim().toUpperCase();
-    }
-
-    function isDeletedName(name, dels) {
+    function isDeleted(name, dels) {
         const k = norm(name);
         if (!k) return false;
-        const list = dels || arrRead(DEL_KEY);
-        return list.some(function (dk) {
-            const d = norm(dk);
-            return d && (k === d || k.indexOf(d) !== -1 || d.indexOf(k) !== -1);
+        const list = dels || readArr(DEL_KEY);
+        return list.some(function (d) {
+            const dn = norm(d);
+            return dn && (k === dn || k.indexOf(dn) !== -1 || dn.indexOf(k) !== -1);
         });
     }
 
-    function isStoreListScreenActive() {
-        if (!document.body) return false;
-        const txt = document.body.innerText || "";
-        return /Daftar Tokos*(d+)/i.test(txt) || /Kelola Toko/i.test(txt);
-    }
-
-    function collectStores() {
-        const dels = arrRead(DEL_KEY);
-        const out = [];
-        const seen = new Set();
-
-        if (typeof db === "object" && db && Array.isArray(db.merchants) && db.merchants.length > 0) {
-            db.merchants.forEach(function (m, i) {
-                if (!m) return;
-                const nm = String(m.name || m.storeName || ("Toko " + (i + 1))).trim();
-                const nk = norm(nm);
-                if (!nk || seen.has(nk) || isDeletedName(nm, dels)) return;
-                seen.add(nk);
-                out.push({ id: m.id, accountId: m.accountId || m.account_id || "", name: nm, raw: m });
-            });
-        }
-
-        const fallbackNames = ["Toko SIMADU Lengkong", "MARTABAK SIMADU"];
-        fallbackNames.forEach(function (fn) {
-            const nk = norm(fn);
-            if (!seen.has(nk) && !isDeletedName(fn, dels)) {
-                const bodyTxt = document.body ? (document.body.innerText || "") : "";
-                if (norm(bodyTxt).indexOf(nk) !== -1) {
-                    seen.add(nk);
-                    out.push({ name: fn, raw: null });
-                }
-            }
-        });
-
-        return out;
-    }
-
-    window.toggleLockStoreV5 = function (name) {
+    function isLocked(name, locks) {
         const k = norm(name);
+        if (!k) return false;
+        const list = locks || readArr(LOCK_KEY);
+        return list.some(function (l) {
+            const ln = norm(l);
+            return ln && (k === ln || k.indexOf(ln) !== -1 || ln.indexOf(k) !== -1);
+        });
+    }
+
+    function isAdminActive() {
+        if (typeof currentUser !== "undefined" && currentUser && String(currentUser.role || "").toLowerCase() === "admin") {
+            return true;
+        }
+        return Boolean(document.body && /ADMIN MODE/i.test(document.body.innerText || ""));
+    }
+
+    function resolveStoreObj(storeName) {
+        if (typeof db === "object" && db && Array.isArray(db.merchants)) {
+            const found = db.merchants.find(function (m) {
+                const mn = norm(m && (m.name || m.storeName));
+                const kn = norm(storeName);
+                return mn && kn && (mn === kn || mn.indexOf(kn) !== -1 || kn.indexOf(mn) !== -1);
+            });
+            if (found) return found;
+        }
+        return { name: storeName };
+    }
+
+    window.accessStoreAdminV6 = function (storeName) {
+        const st = resolveStoreObj(storeName);
+        if (isLocked(storeName)) {
+            if (typeof showToast === "function") {
+                showToast('Toko "' + storeName + '" sedang terkunci. Buka kunci dulu untuk akses penuh.', "error");
+            }
+            return;
+        }
+        if (typeof window.openStoreManageModal === "function") {
+            try { window.openStoreManageModal(st); return; } catch (e) {}
+        }
+        if (typeof window.openMerchantDashboard === "function") {
+            try { window.openMerchantDashboard(st); return; } catch (e) {}
+        }
+        if (typeof db === "object" && db) {
+            db.activeMerchantId = st.id || st.accountId || st.account_id || storeName;
+            db.selectedStoreName = storeName;
+            try { localStorage.setItem("oleng_go_db", JSON.stringify(db)); } catch (e) {}
+        }
+        if (typeof showToast === "function") {
+            showToast('Akses toko "' + storeName + '" dipilih.', "success");
+        }
+    };
+
+    window.toggleLockStoreAdminV6 = function (storeName) {
+        const k = norm(storeName);
         if (!k) return;
-        const locks = arrRead(LOCK_KEY);
+        const locks = readArr(LOCK_KEY);
         const idx = locks.indexOf(k);
-        let locked = false;
+        let lockedNow = false;
         if (idx >= 0) {
             locks.splice(idx, 1);
-            locked = false;
+            lockedNow = false;
         } else {
             locks.push(k);
-            locked = true;
+            lockedNow = true;
         }
-        arrWrite(LOCK_KEY, locks);
+        writeArr(LOCK_KEY, locks);
 
         if (typeof db === "object" && db && Array.isArray(db.merchants)) {
             db.merchants.forEach(function (m) {
                 const mn = norm(m && (m.name || m.storeName));
                 if (mn === k || mn.indexOf(k) !== -1) {
-                    m.lockedByAdmin = locked;
-                    m.isLocked = locked;
-                    m.status = locked ? "Terkunci" : "Buka";
-                    m.isOpen = !locked;
+                    m.lockedByAdmin = lockedNow;
+                    m.isLocked = lockedNow;
+                    m.status = lockedNow ? "Terkunci" : "Buka";
+                    m.isOpen = !lockedNow;
                 }
             });
             try { localStorage.setItem("oleng_go_db", JSON.stringify(db)); } catch (e) {}
         }
 
         if (typeof showToast === "function") {
-            showToast(locked ? ('Toko "' + name + '" dikunci.') : ('Kunci "' + name + '" dibuka.'), "success");
+            showToast(lockedNow ? ('Toko "' + storeName + '" dikunci.') : ('Kunci "' + storeName + '" dibuka.'), "success");
         }
-        window.renderStoreDockV5();
+        window.renderPerStoreMiniPanels();
     };
 
-    window.deleteStoreV5 = async function (name) {
-        const k = norm(name);
+    window.deleteStoreAdminV6 = async function (storeName) {
+        const k = norm(storeName);
         if (!k) return;
-        const dels = arrRead(DEL_KEY);
+        const dels = readArr(DEL_KEY);
         if (dels.indexOf(k) === -1) dels.push(k);
-        arrWrite(DEL_KEY, dels);
+        writeArr(DEL_KEY, dels);
 
         let target = null;
         if (typeof db === "object" && db && Array.isArray(db.merchants)) {
             target = db.merchants.find(function (m) {
-                return isDeletedName(m && (m.name || m.storeName), dels);
+                return isDeleted(m && (m.name || m.storeName), dels);
             }) || null;
 
             db.merchants = db.merchants.filter(function (m) {
-                return !isDeletedName(m && (m.name || m.storeName), dels);
+                return !isDeleted(m && (m.name || m.storeName), dels);
             });
             try { localStorage.setItem("oleng_go_db", JSON.stringify(db)); } catch (e) {}
         }
@@ -6220,7 +6125,7 @@ let isAdminPurgeInProgress = false;
                 if (acc) {
                     await supabaseClient.from("merchants").delete().eq("account_id", acc);
                 }
-                const nm = target.name || target.storeName || name;
+                const nm = target.name || target.storeName || storeName;
                 if (nm) {
                     await supabaseClient.from("merchants").delete().eq("name", nm);
                 }
@@ -6228,83 +6133,127 @@ let isAdminPurgeInProgress = false;
         }
 
         if (typeof showToast === "function") {
-            showToast('Toko "' + name + '" dihapus.', "success");
+            showToast('Toko "' + storeName + '" dihapus.', "success");
         }
-        window.renderStoreDockV5();
+        window.renderPerStoreMiniPanels();
     };
 
-    window.renderStoreDockV5 = function () {
+    window.renderPerStoreMiniPanels = function () {
         try {
             if (!document.body) return;
+            const dels = readArr(DEL_KEY);
+            const locks = readArr(LOCK_KEY);
 
-            let dock = document.getElementById("og-admin-store-dock-box");
-            const stores = collectStores();
-
-            if (isDockHiddenByUser() || !isStoreListScreenActive() || stores.length === 0) {
-                if (dock) dock.remove();
+            if (!isAdminActive()) {
+                document.querySelectorAll(".og-mini-store-panel, #og-reopen-store-panel-btn").forEach(function (el) {
+                    el.remove();
+                });
                 return;
             }
 
-            if (!dock) {
-                dock = document.createElement("div");
-                dock.id = "og-admin-store-dock-box";
-                dock.style.cssText = "margin:10px 0 14px 0;background:#141414;color:#ffffff;border:1.5px solid #FF7900;border-radius:14px;padding:8px 10px;";
-                const heading = Array.from(document.querySelectorAll("h1, h2, h3, h4, p, div, span")).find(function (el) {
-                    return el.children.length === 0 && /^Daftar Tokos*(d+)$/i.test((el.textContent || "").trim());
+            const isListActive = /Daftar Tokos*(d+)/i.test(document.body.innerText || "");
+            if (!isListActive) {
+                document.querySelectorAll(".og-mini-store-panel, #og-reopen-store-panel-btn").forEach(function (el) {
+                    el.remove();
                 });
-                if (heading && heading.parentElement) {
-                    heading.parentElement.appendChild(dock);
-                } else {
-                    document.body.appendChild(dock);
-                }
+                return;
             }
 
-            const locks = arrRead(LOCK_KEY);
-            const rows = stores.map(function (st) {
-                const locked = locks.some(function (lk) { return lk && (norm(st.name) === norm(lk) || norm(st.name).indexOf(norm(lk)) !== -1); });
-                const safeName = st.name.replace(/</g, "&lt;").replace(/"/g, "&quot;");
-                const enc = encodeURIComponent(st.name);
-                return [
-                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1f1f1f;padding:6px 8px;border-radius:10px;margin-top:5px;">',
-                    '  <div style="min-width:0;flex:1;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + safeName + (locked ? ' <span style="color:#fbbf24;">[Terkunci]</span>' : '') + '</div>',
-                    '  <div style="display:flex;gap:5px;flex-shrink:0;">',
-                    '    <button type="button" data-act="lock" data-name="' + enc + '" style="border:none;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;background:' + (locked ? '#f59e0b' : '#2e2e2e') + ';color:' + (locked ? '#000' : '#fff') + ';">' + (locked ? 'Buka Kunci' : 'Kunci Toko') + '</button>',
-                    '    <button type="button" data-act="del" data-name="' + enc + '" style="border:none;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;background:#e11d48;color:#fff;">Hapus Toko</button>',
-                    '  </div>',
+            let hiddenFlag = false;
+            try { hiddenFlag = localStorage.getItem(HIDE_KEY) === "1"; } catch (e) {}
+
+            const heading = Array.from(document.querySelectorAll("h1, h2, h3, h4, p, div, span")).find(function (el) {
+                return el.children.length === 0 && /^Daftar Tokos*(d+)$/i.test((el.textContent || "").trim());
+            });
+
+            if (heading && heading.parentElement) {
+                let reopenBtn = document.getElementById("og-reopen-store-panel-btn");
+                if (!reopenBtn) {
+                    reopenBtn = document.createElement("button");
+                    reopenBtn.id = "og-reopen-store-panel-btn";
+                    reopenBtn.type = "button";
+                    reopenBtn.style.cssText = "margin:6px 0 8px 0;padding:4px 9px;border-radius:8px;border:1px solid #FF7900;background:#141414;color:#FF9800;font-size:10px;font-weight:800;cursor:pointer;";
+                    heading.insertAdjacentElement("afterend", reopenBtn);
+                }
+                reopenBtn.textContent = hiddenFlag ? "Tampilkan Panel Toko" : "Sembunyikan Panel Toko";
+                reopenBtn.onclick = function () {
+                    const nextHidden = !hiddenFlag;
+                    try { localStorage.setItem(HIDE_KEY, nextHidden ? "1" : "0"); } catch (e) {}
+                    window.renderPerStoreMiniPanels();
+                };
+            }
+
+            if (hiddenFlag) {
+                document.querySelectorAll(".og-mini-store-panel").forEach(function (el) { el.remove(); });
+                return;
+            }
+
+            const cards = Array.from(document.querySelectorAll("div")).filter(function (el) {
+                if (!el || el.classList.contains("og-mini-store-panel")) return false;
+                const txt = el.textContent || "";
+                const hasHpOrStatus = /HP:s*d+/i.test(txt) || /(Buka|Tutup|Terkunci)/i.test(txt);
+                const hasSaldo = /Saldo:s*Rp/i.test(txt);
+                const hasName = /Toko SIMADU Lengkong|MARTABAK SIMADU/i.test(txt);
+                const multiStore = (txt.indexOf("Toko SIMADU Lengkong") !== -1 && txt.indexOf("MARTABAK SIMADU") !== -1);
+                const childCount = el.querySelectorAll("*").length;
+                return hasHpOrStatus && hasSaldo && hasName && !multiStore && childCount >= 3 && childCount <= 35;
+            });
+
+            cards.forEach(function (card) {
+                const txt = card.textContent || "";
+                const storeName =
+                    txt.indexOf("Toko SIMADU Lengkong") !== -1 ? "Toko SIMADU Lengkong" :
+                    txt.indexOf("MARTABAK SIMADU") !== -1 ? "MARTABAK SIMADU" : "";
+                if (!storeName) return;
+
+                if (isDeleted(storeName, dels)) {
+                    card.style.setProperty("display", "none", "important");
+                    return;
+                }
+
+                const locked = isLocked(storeName, locks);
+                let mini = card.querySelector(".og-mini-store-panel");
+                if (!mini) {
+                    mini = document.createElement("div");
+                    mini.className = "og-mini-store-panel";
+                    mini.style.cssText = "margin-top:8px;padding:6px 8px;border-radius:10px;background:#141414;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;";
+                    card.appendChild(mini);
+                }
+
+                const safeLabel = storeName.replace(/</g, "&lt;");
+                mini.innerHTML = [
+                    '<span style="font-size:10px;font-weight:700;color:#e2e8f0;white-space:nowrap;">' + safeLabel + (locked ? ' • <b style="color:#fbbf24;">Terkunci</b>' : '') + '</span>',
+                    '<div style="display:flex;align-items:center;gap:5px;">',
+                    '  <button type="button" data-act="access" style="border:none;border-radius:7px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;background:#FF7900;color:#fff;">Akses</button>',
+                    '  <button type="button" data-act="lock" style="border:none;border-radius:7px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;background:' + (locked ? '#f59e0b' : '#2b2b2b') + ';color:' + (locked ? '#000' : '#fff') + ';">' + (locked ? 'Buka Kunci' : 'Kunci Toko') + '</button>',
+                    '  <button type="button" data-act="del" style="border:none;border-radius:7px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;background:#e11d48;color:#fff;">Hapus Toko</button>',
                     '</div>'
                 ].join("");
-            }).join("");
 
-            dock.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:10px;font-weight:800;color:#FF9800;letter-spacing:0.4px;">KONTROL HAPUS & KUNCI TOKO (ADMIN)</span><button type="button" id="og-dock-hide-btn" style="background:#262626;color:#e2e8f0;border:none;border-radius:7px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;">Sembunyikan</button></div>' + rows;
-
-            const hideBtn = document.getElementById("og-dock-hide-btn");
-            if (hideBtn) {
-                hideBtn.onclick = function () {
-                    setDockHiddenByUser(true);
-                    const el = document.getElementById("og-admin-store-dock-box");
-                    if (el) el.remove();
-                };
-            }
-
-            dock.querySelectorAll("button[data-name]").forEach(function (btn) {
-                btn.onclick = function (ev) {
-                    ev.preventDefault();
-                    ev.stopPropagation();
-                    const nm = decodeURIComponent(btn.getAttribute("data-name") || "");
-                    const act = btn.getAttribute("data-act");
-                    if (act === "lock") window.toggleLockStoreV5(nm);
-                    if (act === "del") window.deleteStoreV5(nm);
-                };
+                mini.querySelectorAll("button[data-act]").forEach(function (btn) {
+                    btn.onclick = function (ev) {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        const act = btn.getAttribute("data-act");
+                        if (act === "access") window.accessStoreAdminV6(storeName);
+                        if (act === "lock") window.toggleLockStoreAdminV6(storeName);
+                        if (act === "del") window.deleteStoreAdminV6(storeName);
+                    };
+                });
             });
         } catch (e) {}
     };
 
     setInterval(function () {
-        if (typeof window.renderStoreDockV5 === "function") window.renderStoreDockV5();
-    }, 1200);
+        if (typeof window.renderPerStoreMiniPanels === "function") {
+            window.renderPerStoreMiniPanels();
+        }
+    }, 1000);
 
     setTimeout(function () {
-        if (typeof window.renderStoreDockV5 === "function") window.renderStoreDockV5();
+        if (typeof window.renderPerStoreMiniPanels === "function") {
+            window.renderPerStoreMiniPanels();
+        }
     }, 200);
 })();
 </script>
