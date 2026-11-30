@@ -235,7 +235,7 @@
                         </div>
                         <div>
                             <label class="text-[11px] font-extrabold text-[#171717] uppercase">Nama Lengkap *</label>
-                            <input type="text" id="reg-name" required class="w-full mt-1 px-3.5 py-2.5 border-2 border-neutral-200 bg-white rounded-2xl text-sm text-[#171717]" placeholder="Nama Lengkap Anda">
+                            <input type="text" id="reg-name" required class="w-full mt-1 px-3.5 py-2 border-2 border-neutral-200 bg-white rounded-2xl text-sm text-[#171717]" placeholder="Nama Lengkap Anda">
                         </div>
                         <div id="reg-driver-fields" class="hidden space-y-2.5 bg-[#F3F3F3] p-3 rounded-2xl border-2 border-[#292929]">
                             <span class="text-[10px] font-black text-[#171717] uppercase block"><i class="fa-solid fa-motorcycle text-[#FF7900] mr-1"></i> Data Wajib Mitra Ojek</span>
@@ -1118,6 +1118,7 @@
             targetMap.on('zoomend', schedulePlaces);
             schedulePlaces();
         }
+
         function openFullGoogleMapsForCoords(lat = null, lng = null, labelText = '') {
             const url = (typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng))
                 ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
@@ -1501,7 +1502,6 @@
                     .subscribe();
             } catch (err) { console.warn('Realtime info:', err?.message || err); }
         }
-
         let currentUser = null, currentSubTab = 'home', adminViewMode = null, activeChatTarget = 'Admin SIMADU';
         let chatSearchQuery = '', chatRoomOpened = false;
         let selectedDriverId = null, searchQuery = '', alarmEnabled = localStorage.getItem('oleng_alarm_enabled') !== 'false';
@@ -2384,7 +2384,7 @@
 
         function adminSwitchViewMode(mode) {
             const validMode = ['customer', 'driver', 'merchant', 'admin'].includes(mode) ? mode : 'admin';
-            if (typeof resetDriverSelectionDraft === "function") resetDriverSelectionDraft();
+            if (typeof resetDriverSelectionDraft === 'function') resetDriverSelectionDraft();
             adminViewMode = validMode;
             localStorage.setItem('oleng_admin_view_mode', validMode);
             ['customer', 'driver', 'merchant', 'admin'].forEach(m => {
@@ -2395,14 +2395,15 @@
                         : 'px-2.5 py-1 bg-[#292929] hover:bg-[#FF7900] text-white rounded-lg text-[10px] font-extrabold cursor-pointer';
                 }
             });
-            if (typeof renderDashboardNavigation === "function") renderDashboardNavigation(validMode);
+            if (typeof renderDashboardNavigation === 'function') renderDashboardNavigation(validMode);
             const targetTab = validMode === 'admin' ? 'admin-dash' : 'home';
-            if (typeof renderDashboardContent === "function") renderDashboardContent(targetTab, false);
-            if (typeof window.syncUnifiedDashboardUI === "function") window.syncUnifiedDashboardUI();
+            if (typeof renderDashboardContent === 'function') renderDashboardContent(targetTab, false);
+            if (typeof window.syncUnifiedDashboardUI === 'function') window.syncUnifiedDashboardUI();
             const roleNames = { customer: 'Konsumen', driver: 'Driver', merchant: 'Toko', admin: 'Master Control' };
-            if (typeof showToast === "function") showToast(`Mode Admin beralih ke ${roleNames[validMode] || validMode}.`, 'success');
-            setTimeout(() => { if (typeof checkAndShowIncomingOrderPopup === "function") checkAndShowIncomingOrderPopup(true); }, 350);
+            if (typeof showToast === 'function') showToast(`Mode Admin beralih ke ${roleNames[validMode] || validMode}.`, 'success');
+            setTimeout(() => { if (typeof checkAndShowIncomingOrderPopup === 'function') checkAndShowIncomingOrderPopup(true); }, 350);
         }
+        window.adminSwitchViewMode = adminSwitchViewMode;
 
         function renderDashboardNavigation(activeRole) {
             const nav = document.getElementById('bottom-nav');
@@ -2435,7 +2436,6 @@
                 setTimeout(() => checkAndShowIncomingOrderPopup(false), 180);
             }
         }
-
         function getAccountNotifs() {
             const role = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role, { names } = getPartnerIdentityKeys();
             const ownStoreKey = role === 'admin' ? normalizeMatchKey(getAdminOwnStore()?.name) : '';
@@ -3772,7 +3772,7 @@
                         const rk = btn.getAttribute('data-pick-role');
                         closeRoleSwitcherSheet();
                         if (currentUser.role === 'admin') {
-                            if (typeof adminSwitchViewMode === 'function') adminSwitchViewMode(rk);
+                            if (typeof window.adminSwitchViewMode === 'function') window.adminSwitchViewMode(rk);
                         } else {
                             currentUser.role = rk;
                             localStorage.setItem('oleng_user_session', JSON.stringify(currentUser));
