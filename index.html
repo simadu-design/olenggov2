@@ -6261,114 +6261,32 @@ let isAdminPurgeInProgress = false;
 
 
 
-<script id="og-open-merchant-detail-fix-v5">
+
+<script id="og-only-store-panel-fix">
 (function () {
-    function normId(v) {
-        return String(v == null ? "" : v).trim();
+    function sameId(a, b) {
+        if (a === b) return true;
+        if (a == null || b == null) return false;
+        return String(a).trim() === String(b).trim();
     }
 
-    function normName(s) {
-        return String(s || "")
-            .replace(/…|.../g, "")
-            .replace(/BUKA/gi, "")
-            .replace(/s+/g, " ")
-            .trim()
-            .toLowerCase();
-    }
-
-    function findMerchantFlexible(merchantIdOrObj, cardTitle) {
-        const list = (typeof db === "object" && db && Array.isArray(db.merchants)) ? db.merchants : [];
-        if (merchantIdOrObj && typeof merchantIdOrObj === "object") {
-            const oid = normId(merchantIdOrObj.id);
-            const oname = normName(merchantIdOrObj.name);
-            const foundObj = list.find(function (m) {
-                return (oid && normId(m.id) === oid) || (oname && normName(m.name) === oname);
-            });
-            return foundObj || merchantIdOrObj;
-        }
-        const targetId = normId(merchantIdOrObj);
-        if (targetId) {
-            const byId = list.find(function (m) {
-                return normId(m.id) === targetId || String(m.id) === String(merchantIdOrObj);
-            });
-            if (byId) return byId;
-        }
-        const tName = normName(cardTitle || (typeof merchantIdOrObj === "string" ? merchantIdOrObj : ""));
-        if (tName) {
-            const byName = list.find(function (m) {
-                const mn = normName(m.name);
-                return mn && (mn === tName || mn.indexOf(tName) === 0 || tName.indexOf(mn) === 0);
-            });
-            if (byName) return byName;
-        }
-        return null;
-    }
-
-    const origOpenMerchantDetail = typeof window.openMerchantDetail === "function" ? window.openMerchantDetail : null;
-
-    window.openMerchantDetail = function (merchantId) {
-        const merchant = findMerchantFlexible(merchantId, "");
-        if (merchant && typeof db === "object" && db) {
-            if (!Array.isArray(db.merchants)) db.merchants = [];
-            const exists = db.merchants.some(function (m) { return normId(m.id) === normId(merchant.id); });
-            if (!exists && merchant.id != null) {
-                db.merchants.push(merchant);
+    const nativeOpen = typeof window.openMerchantDetail === "function" ? window.openMerchantDetail : null;
+    if (nativeOpen && !nativeOpen._ogWrapped) {
+        const wrapped = function (merchantId) {
+            if (typeof db === "object" && db && Array.isArray(db.merchants)) {
+                const found = db.merchants.find(function (m) { return sameId(m && m.id, merchantId); });
+                if (found) merchantId = found.id;
             }
-            db.activeMerchant = merchant;
-            try { localStorage.setItem("oleng_go_db", JSON.stringify(db)); } catch (e) {}
-        }
-
-        const resolvedId = merchant && merchant.id != null ? merchant.id : merchantId;
-        if (origOpenMerchantDetail) {
-            try {
-                origOpenMerchantDetail.call(this, resolvedId);
-            } catch (e) {}
-        }
-
-        const detailView = document.getElementById("view-merchant-detail");
-        if (detailView) {
-            detailView.classList.remove("hidden");
-            detailView.style.display = "block";
-            detailView.style.zIndex = detailView.style.zIndex || "40";
-        }
-    };
-
-    function bindStoreBukaButtons() {
-        const btns = document.querySelectorAll("button, [role="button"], a");
-        btns.forEach(function (btn) {
-            if (!btn || (btn.closest && btn.closest("#view-merchant-detail"))) return;
-            const txt = String(btn.innerText || "").trim().toUpperCase();
-            if (txt === "BUKA" || txt === "PILIH TOKO" || txt === "LIHAT MENU") {
-                btn.style.pointerEvents = "auto";
-                btn.style.touchAction = "manipulation";
-                if (!btn.dataset.ogBoundV5) {
-                    btn.dataset.ogBoundV5 = "1";
-                    btn.addEventListener("click", function (ev) {
-                        ev.preventDefault();
-                        ev.stopPropagation();
-                        const card = btn.closest(".rounded-2xl, .rounded-xl, [class*="card"]") || btn.parentElement;
-                        const heading = card && card.querySelector("h1, h2, h3, h4, .font-bold, .font-semibold");
-                        const title = normName((heading && heading.innerText) || (card && card.innerText.split("
-")[0]) || "");
-                        const matched = findMerchantFlexible(null, title);
-                        window.openMerchantDetail(matched ? matched.id : title);
-                    }, true);
-                }
+            const res = nativeOpen.call(this, merchantId);
+            const panel = document.getElementById("view-merchant-detail");
+            if (panel) {
+                panel.classList.remove("hidden");
+                panel.style.display = "";
             }
-        });
-    }
-
-    bindStoreBukaButtons();
-    setInterval(bindStoreBukaButtons, 1000);
-})();
-</script>
-
-
-<script id="og-safe-detail-view-ensure">
-(function () {
-    const view = document.getElementById("view-merchant-detail");
-    if (view && view.style.display === "none") {
-        view.style.display = "";
+            return res;
+        };
+        wrapped._ogWrapped = true;
+        window.openMerchantDetail = wrapped;
     }
 })();
 </script>
