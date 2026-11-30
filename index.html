@@ -4904,5 +4904,90 @@ let isAdminPurgeInProgress = false;
 })();
 </script>
 
+
+<script id="oleng-permanent-blank-fix">
+(function () {
+    function renderImmediateFallbackCard(mainEl, roleText) {
+        if (!mainEl) return;
+        mainEl.innerHTML = [
+            '<div class="p-4 space-y-3">',
+            '  <div class="bg-[#171717] text-white p-4 rounded-3xl border-2 border-[#FF7900] shadow-lg">',
+            '    <div class="flex items-center justify-between gap-2">',
+            '      <span class="text-[11px] font-black uppercase tracking-wider text-[#FF9800]">OLENG GO • ' + roleText + '</span>',
+            '      <button type="button" onclick="window.forceShowNow && window.forceShowNow()" class="px-3 py-1 bg-[#FF7900] text-white rounded-xl text-[11px] font-black cursor-pointer">Tampilkan</button>',
+            '    </div>',
+            '    <p class="text-xs text-slate-200 mt-2">Panel sedang disiapkan. Tekan tombol di atas atau pilih menu Konsumen / Driver / Toko / Master Control.</p>',
+            '  </div>',
+            '</div>'
+        ].join("");
+    }
+
+    window.forceShowNow = function () {
+        try {
+            const viewAuth = document.getElementById("view-auth");
+            const viewDash = document.getElementById("view-dashboard");
+            if (typeof currentUser !== "undefined" && currentUser) {
+                if (viewAuth) viewAuth.classList.add("hidden");
+                if (viewDash) viewDash.classList.remove("hidden");
+            }
+
+            const mainEl = document.getElementById("main-content");
+            if (!mainEl) return;
+
+            const roleRaw = (typeof currentUser !== "undefined" && currentUser && currentUser.role) ? currentUser.role : "customer";
+            const activeRole = (roleRaw === "admin" && typeof adminViewMode !== "undefined" && adminViewMode) ? adminViewMode : roleRaw;
+            const targetTab = (typeof currentSubTab !== "undefined" && currentSubTab) ? currentSubTab : (roleRaw === "admin" ? "admin-dash" : "home");
+
+            if (typeof renderDashboardNavigation === "function") {
+                try { renderDashboardNavigation(activeRole); } catch (e) {}
+            }
+
+            if (typeof renderDashboardContent === "function") {
+                try { renderDashboardContent(targetTab, false); } catch (e) {}
+            }
+
+            if (typeof window.syncUnifiedDashboardUI === "function") {
+                try { window.syncUnifiedDashboardUI(); } catch (e) {}
+            }
+
+            const uniEl = document.getElementById("og-unified-dashboard");
+            const isUniActive = document.body.classList.contains("og-unified-active");
+            const uniHasContent = uniEl && uniEl.innerHTML && uniEl.innerHTML.trim().length > 40;
+            const mainHasContent = mainEl && mainEl.innerHTML && mainEl.innerHTML.trim().length > 40;
+
+            if (isUniActive && !uniHasContent) {
+                document.body.classList.remove("og-unified-active");
+            }
+
+            if (!mainHasContent && !uniHasContent) {
+                renderImmediateFallbackCard(mainEl, String(activeRole || "ADMIN").toUpperCase());
+            }
+        } catch (err) {
+            const mainEl = document.getElementById("main-content");
+            if (mainEl && mainEl.innerHTML.trim() === "") {
+                renderImmediateFallbackCard(mainEl, "OLENG GO");
+            }
+        }
+    };
+
+    function scheduleChecks() {
+        [120, 400, 900, 1800].forEach(function (ms) {
+            setTimeout(function () {
+                if (typeof window.forceShowNow === "function") {
+                    window.forceShowNow();
+                }
+            }, ms);
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", scheduleChecks);
+    } else {
+        scheduleChecks();
+    }
+    window.addEventListener("load", scheduleChecks);
+})();
+</script>
+
 </body>
 </html>
