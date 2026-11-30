@@ -235,7 +235,7 @@
                         </div>
                         <div>
                             <label class="text-[11px] font-extrabold text-[#171717] uppercase">Nama Lengkap *</label>
-                            <input type="text" id="reg-name" required class="w-full mt-1 px-3.5 py-2 border-2 border-neutral-200 bg-white rounded-2xl text-sm text-[#171717]" placeholder="Nama Lengkap Anda">
+                            <input type="text" id="reg-name" required class="w-full mt-1 px-3.5 py-2.5 border-2 border-neutral-200 bg-white rounded-2xl text-sm text-[#171717]" placeholder="Nama Lengkap Anda">
                         </div>
                         <div id="reg-driver-fields" class="hidden space-y-2.5 bg-[#F3F3F3] p-3 rounded-2xl border-2 border-[#292929]">
                             <span class="text-[10px] font-black text-[#171717] uppercase block"><i class="fa-solid fa-motorcycle text-[#FF7900] mr-1"></i> Data Wajib Mitra Ojek</span>
@@ -613,8 +613,8 @@
                         <i class="fa-solid fa-crosshairs"></i> GPS Lokasi Terkini
                     </button>
                 </div>
-                <button type="button" onclick="openFullGoogleMapsForCoords(destLatLng[0], destLatLng[1], '')" class="px-2.5 py-1 bg-[#171717] text-white rounded-xl text-[10px] font-black cursor-pointer">
-                    <i class="fa-solid fa-diamond-turn-right text-[#FF9800]"></i> Google Maps
+                <button type="button" id="fs-gmap-route-btn" onclick="openGoogleMapsRouteDir()" class="px-2.5 py-1 bg-[#171717] text-white rounded-xl text-[10px] font-black cursor-pointer">
+                    <i class="fa-solid fa-route text-[#FF9800]"></i> Rute Google Maps
                 </button>
             </div>
             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -637,6 +637,7 @@
         let tempDeliveryProofUrl = null;
         let tempQrisDepositProofUrl = null;
         let lastAdminPricingSavedAt = Number(localStorage.getItem('oleng_pricing_saved_at') || 0);
+        window.customQrisImage = window.customQrisImage || null;
 
         function sanitizePlainText(val) {
             return String(val || '').replace(/[<>]/g, '').trim();
@@ -659,18 +660,17 @@
         }
 
         function getSyncedPricingConfig() {
-            const latestDB = JSON.parse(localStorage.getItem('oleng_go_db') || 'null') || db;
+            const latestDB = JSON.parse(localStorage.getItem('oleng_go_db') || 'null') || (typeof db !== 'undefined' ? db : null);
             const savedPP = JSON.parse(localStorage.getItem('olenggo_pusat_pengaturan_v3') || 'null') || {};
             const merged = normalizePricingConfig({
                 ...(latestDB?.pricing || {}),
                 ...(savedPP?.pricing || {}),
-                ...(db?.pricing || {})
+                ...((typeof db !== 'undefined' && db?.pricing) ? db.pricing : {})
             });
             if (typeof db !== 'undefined' && db) db.pricing = merged;
             return merged;
         }
 
-        window.customQrisImage = window.customQrisImage || null;
         function getSyncedQrisImage() {
             const latestDB = JSON.parse(localStorage.getItem('oleng_go_db') || 'null') || (typeof db !== 'undefined' ? db : null);
             const savedQris = latestDB?.qrisImage || localStorage.getItem('oleng_global_qris') || '';
@@ -899,9 +899,7 @@
             if (typeof updateOjekFareUI === 'function') updateOjekFareUI();
         }
 
-        let fsMapInstance = null, fsReturnContext = null;
-
-        let fsRoutePolyline = null;
+        let fsMapInstance = null, fsReturnContext = null, fsRoutePolyline = null;
 
         function openGoogleMapsRouteDir() {
             const oLat = Number(userCurrentLatLng[0]), oLng = Number(userCurrentLatLng[1]);
@@ -911,13 +909,13 @@
         }
 
         async function drawFullscreenRouteLine() {
-            if (!fsMapInstance || typeof L === "undefined") return;
+            if (!fsMapInstance || typeof L === 'undefined') return;
             const pLat = Number(userCurrentLatLng[0]), pLng = Number(userCurrentLatLng[1]);
             const dLat = Number(destLatLng[0]), dLng = Number(destLatLng[1]);
             const distKm = calculateDistance(pLat, pLng, dLat, dLng);
             const fareVal = calculateShippingCost(distKm, fsReturnContext === 'checkout' ? 'food' : 'ojek');
             const infoEl = document.getElementById('fs-map-info');
-            if (infoEl) infoEl.textContent = `Jarak ${distKm} km • Tarif Rp ${fareVal.toLocaleString("id-ID")} (${pLat}, ${pLng} → ${dLat}, ${dLng})`;
+            if (infoEl) infoEl.textContent = `Jarak ${distKm} km • Tarif Rp ${fareVal.toLocaleString('id-ID')} (${pLat}, ${pLng} → ${dLat}, ${dLng})`;
 
             if (fsRoutePolyline) {
                 try { fsMapInstance.removeLayer(fsRoutePolyline); } catch (e) {}
@@ -942,7 +940,7 @@
             }
 
             if (!fsMapInstance) return;
-            fsRoutePolyline = L.polyline(coords, { color: "#FF7900", weight: 5, opacity: 0.9 }).addTo(fsMapInstance);
+            fsRoutePolyline = L.polyline(coords, { color: '#FF7900', weight: 5, opacity: 0.9 }).addTo(fsMapInstance);
         }
 
         function openFullscreenMap(context = 'ojek') {
@@ -967,7 +965,8 @@
                 fsMapInstance = L.map('fullscreen-map-canvas', { zoomControl: true, minZoom: 5, maxZoom: 19 }).setView(userCurrentLatLng, 16);
                 getBaseTileLayerForMode().addTo(fsMapInstance);
                 attachMapOverlayControls('fullscreen-map-canvas', 'fs-map', true);
-                plotAllMerchantsAndDrivers(fsMapInstance, true); attachAutoOsmPlaces(fsMapInstance);
+                plotAllMerchantsAndDrivers(fsMapInstance, true);
+                attachAutoOsmPlaces(fsMapInstance);
 
                 const pMarker = L.marker(userCurrentLatLng, { draggable: true }).addTo(fsMapInstance).bindPopup('<b>Titik Jemput</b>');
                 const dMarker = L.marker(destLatLng, { draggable: true }).addTo(fsMapInstance).bindPopup('<b>Titik Tujuan</b>');
@@ -978,12 +977,6 @@
                 routeSelectionState.pickupLabelId = context === 'checkout' ? 'cart-pickup-label' : 'ojek-from';
                 routeSelectionState.destLabelId = context === 'checkout' ? 'cart-dest-label' : 'ojek-to';
                 refreshRouteModePanel('fs-map');
-
-                const gmapBtn = modal.querySelector('button[onclick*="openFullGoogleMapsForCoords"]');
-                if (gmapBtn) {
-                    gmapBtn.setAttribute('onclick', 'openGoogleMapsRouteDir()');
-                    gmapBtn.innerHTML = '<i class="fa-solid fa-route text-[#FF9800]"></i> Rute Google Maps';
-                }
 
                 drawFullscreenRouteLine();
 
@@ -1017,6 +1010,7 @@
             const modal = document.getElementById('modal-fullscreen-map');
             if (modal) modal.classList.add('hidden');
             if (fsMapInstance) { fsMapInstance.remove(); fsMapInstance = null; }
+            fsRoutePolyline = null;
             if (fsReturnContext === 'ojek' && currentSubTab === 'ojek') {
                 renderCustomerOjek(document.getElementById('main-content'), false);
                 setTimeout(restoreOjekRouteDraftToInputs, 80);
@@ -1064,7 +1058,7 @@
                 const placeName = data?.name || data?.namedetails?.name || '';
                 const road = data?.address?.road || data?.address?.village || data?.address?.suburb || '';
                 const labelParts = [placeName, road].filter((v, i, arr) => v && arr.indexOf(v) === i);
-                return labelParts.length > 0 ? `${labelParts.join(" - ")} (${coordFallback})` : coordFallback;
+                return labelParts.length > 0 ? `${labelParts.join(' - ')} (${coordFallback})` : coordFallback;
             } catch (e) {
                 return coordFallback;
             }
@@ -1073,25 +1067,25 @@
         let osmPoiLayerGroup = null, osmPoiTimer = null;
 
         function attachAutoOsmPlaces(targetMap) {
-            if (!targetMap || typeof L === "undefined") return;
+            if (!targetMap || typeof L === 'undefined') return;
             if (!osmPoiLayerGroup) osmPoiLayerGroup = L.layerGroup();
             if (!targetMap.hasLayer(osmPoiLayerGroup)) osmPoiLayerGroup.addTo(targetMap);
 
             const loadNearbyPlaces = async () => {
-                if (!navigator.onLine || typeof targetMap.getZoom !== "function" || targetMap.getZoom() < 16) {
+                if (!navigator.onLine || typeof targetMap.getZoom !== 'function' || targetMap.getZoom() < 16) {
                     osmPoiLayerGroup.clearLayers();
                     return;
                 }
                 const b = targetMap.getBounds();
                 if (!b) return;
                 const s = b.getSouth().toFixed(5), w = b.getWest().toFixed(5), n = b.getNorth().toFixed(5), e = b.getEast().toFixed(5);
-                const query = `[out:json][timeout:6];(node["name"]["amenity"](w,s,e,n).replace("w,s,e,n",s+","+w+","+n+","+e);node["name"]["shop"](s,w,n,e);node["name"]["tourism"](s,w,n,e););out body 25;`;
+                const query = `[out:json][timeout:6];(node["name"]["amenity"](${s},${w},${n},${e});node["name"]["shop"](${s},${w},${n},${e});node["name"]["tourism"](${s},${w},${n},${e}););out body 25;`;
                 try {
                     const ctrl = new AbortController();
                     const timer = setTimeout(() => ctrl.abort(), 4500);
-                    const resp = await fetch("https://overpass-api.de/api/interpreter", {
-                        method: "POST",
-                        body: "data=" + encodeURIComponent(query),
+                    const resp = await fetch('https://overpass-api.de/api/interpreter', {
+                        method: 'POST',
+                        body: 'data=' + encodeURIComponent(query),
                         signal: ctrl.signal
                     });
                     clearTimeout(timer);
@@ -1101,9 +1095,9 @@
                     osmPoiLayerGroup.clearLayers();
                     elements.slice(0, 20).forEach(el => {
                         const nm = el?.tags?.name;
-                        if (!nm || typeof el.lat !== "number" || typeof el.lon !== "number") return;
+                        if (!nm || typeof el.lat !== 'number' || typeof el.lon !== 'number') return;
                         const pin = L.divIcon({
-                            className: "oleng-osm-place-label",
+                            className: 'oleng-osm-place-label',
                             html: `<div style="transform:translate(-50%,-50%);background:rgba(255,255,255,0.92);color:#171717;border:1px solid #FF7900;border-radius:6px;padding:1px 5px;font-size:8px;font-weight:800;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.2);">${nm}</div>`,
                             iconSize: [110, 18],
                             iconAnchor: [55, 9]
@@ -1120,152 +1114,10 @@
                 osmPoiTimer = setTimeout(loadNearbyPlaces, 450);
             };
 
-            targetMap.on("moveend", schedulePlaces);
-            targetMap.on("zoomend", schedulePlaces);
+            targetMap.on('moveend', schedulePlaces);
+            targetMap.on('zoomend', schedulePlaces);
             schedulePlaces();
         }
-
-        function autoPickNearestDriver(context = 'ojek') {
-            if (context === 'ojek') persistOjekRouteDraft();
-            const origin = context === 'cart' && db.activeMerchant ? [db.activeMerchant.lat, db.activeMerchant.lng] : userCurrentLatLng;
-            const list = getAvailableOnlineDriversSorted(origin[0], origin[1]);
-            if (list.length === 0) return showToast('Belum ada driver online yang tersedia saat ini.', 'error');
-            const nearest = list[0];
-            draftSelectedDriverId = Number(nearest.id);
-            confirmedOrderDriverId = Number(nearest.id);
-            selectedDriverId = Number(nearest.id);
-            showToast(`Driver terdekat ${nearest.name} (${nearest.distance} km) dipilih & dikonfirmasi!`, 'success');
-            if (context === 'ojek' && currentSubTab === 'ojek') {
-                renderCustomerOjek(document.getElementById('main-content'), false);
-                setTimeout(restoreOjekRouteDraftToInputs, 80);
-            } else if (context === 'cart') updateCartUI();
-        }
-
-        function getHomeTabForCurrentRole() {
-            if (!currentUser) return 'home';
-            const role = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role;
-            return role === 'admin' ? 'admin-dash' : 'home';
-        }
-
-        function openExitOlenggoConfirmModal() {
-            let modal = document.getElementById('modal-exit-olenggo');
-            if (!modal) {
-                modal = document.createElement('div');
-                modal.id = 'modal-exit-olenggo';
-                modal.className = 'fixed inset-0 bg-black/75 backdrop-blur-xs z-[95] flex flex-col justify-center items-center p-4';
-                document.body.appendChild(modal);
-            }
-            modal.innerHTML = `<div class="bg-white rounded-3xl p-5 w-full max-w-xs space-y-4 shadow-2xl border-4 border-[#FF7900] text-center"><div class="w-12 h-12 bg-[#F3F3F3] text-[#FF7900] rounded-2xl flex items-center justify-center text-xl mx-auto"><i class="fa-solid fa-right-from-bracket"></i></div><h3 class="font-black text-sm text-[#171717]">Yakin untuk keluar?</h3><p class="text-xs text-neutral-700 leading-relaxed">Apakah Anda yakin ingin keluar dari aplikasi <b>OLENG GO</b>?</p><div class="grid grid-cols-2 gap-2.5 pt-1"><button type="button" onclick="confirmExitOlenggoApp()" class="py-2.5 bg-[#171717] hover:bg-[#292929] text-white font-black rounded-2xl text-xs cursor-pointer shadow">Ya</button><button type="button" onclick="cancelExitOlenggoModal()" class="py-2.5 bg-[#FF7900] hover:bg-[#FF9800] text-white font-black rounded-2xl text-xs cursor-pointer">Batal</button></div></div>`;
-            modal.classList.remove('hidden');
-        }
-
-        function cancelExitOlenggoModal() { document.getElementById('modal-exit-olenggo')?.classList.add('hidden'); armBackNavigationTrap(); }
-        function confirmExitOlenggoApp() { document.getElementById('modal-exit-olenggo')?.classList.add('hidden'); try { window.close(); } catch (e) {} showToast('Silakan tutup tab atau tekan tombol home HP untuk keluar.', 'info'); }
-
-        async function ensureWebPermissionsFlow(interactive = true) {
-            const out = { gps: localStorage.getItem('oleng_perm_gps') || 'belum_dicek', notif: ('Notification' in window) ? Notification.permission : 'unsupported' };
-            if ('Notification' in window) {
-                out.notif = Notification.permission;
-                if (interactive && Notification.permission === 'default') { try { out.notif = await Notification.requestPermission(); } catch (e) {} }
-            }
-            if (navigator.geolocation) {
-                await new Promise((resolve) => {
-                    navigator.geolocation.getCurrentPosition(
-                        (pos) => {
-                            userCurrentLatLng = [Number(pos.coords.latitude.toFixed(6)), Number(pos.coords.longitude.toFixed(6))];
-                            out.gps = 'diizinkan';
-                            localStorage.setItem('oleng_perm_gps', 'diizinkan');
-                            if (homeUserMarker && mapInstance && !currentMapCenter) homeUserMarker.setLatLng(userCurrentLatLng);
-                            resolve();
-                        },
-                        () => { out.gps = 'ditolak_atau_mati'; localStorage.setItem('oleng_perm_gps', 'ditolak_atau_mati'); resolve(); },
-                        { enableHighAccuracy: false, timeout: 10000, maximumAge: 15000 }
-                    );
-                });
-            }
-            devicePermissionsStatus.gps = out.gps;
-            devicePermissionsStatus.notif = out.notif;
-            if (interactive) {
-                if (out.notif === 'denied') showToast('Notifikasi situs masih diblokir (denied). Ketuk Reset izin / izinkan Notifikasi di info situs lalu muat ulang.', 'info');
-                else showToast(`Izin diperbarui: GPS (${out.gps}) • Notif (${out.notif}).`, 'success');
-                if (currentUser && currentSubTab === 'profile' && !isUserCurrentlyTypingOrEditing()) renderProfile(document.getElementById('main-content'));
-            }
-            return out;
-        }
-
-        async function requestAllDevicePermissions(showFeedback = true) { return ensureWebPermissionsFlow(Boolean(showFeedback)); }
-
-        function armBackNavigationTrap() {
-            try {
-                const curState = window.history.state || {};
-                if (!curState.olengAnchor) window.history.replaceState({ ...curState, olengAnchor: true, ts: Date.now() }, '', window.location.href);
-                window.history.pushState({ olengGuard: true, ts: Date.now() }, '', window.location.href);
-            } catch (e) {}
-        }
-
-        function pushAppNavigationState(label = 'nav') {
-            if (isHandlingHardwareBack) return;
-            const now = Date.now();
-            if (now - lastHistoryPushTime < 120) return;
-            lastHistoryPushTime = now;
-            try { window.history.pushState({ olengNav: label, ts: now }, '', window.location.href); } catch (e) {}
-        }
-
-        function isMerchantDetailOpen() {
-            const detail = document.getElementById('view-merchant-detail');
-            return Boolean(detail && !detail.classList.contains('hidden'));
-        }
-
-        function handleHardwareBackAction() {
-            if (!document.getElementById('modal-partner-deposit')?.classList.contains('hidden')) { closePartnerDepositModal(); return; }
-            if (document.getElementById('og-unified-menu-sheet')?.classList.contains('is-open')) { closeUnifiedMenuSheet(); return; }
-            if (document.getElementById('og-role-switcher-sheet')?.classList.contains('is-open')) { closeRoleSwitcherSheet(); return; }
-            if (!document.getElementById('modal-digital-receipt')?.classList.contains('hidden')) { document.getElementById('modal-digital-receipt').classList.add('hidden'); return; }
-            if (!document.getElementById('modal-exit-olenggo')?.classList.contains('hidden')) { cancelExitOlenggoModal(); return; }
-            if (!document.getElementById('modal-fullscreen-map')?.classList.contains('hidden')) { closeFullscreenMap(); return; }
-            for (const id of ['modal-chat-partner-info', 'modal-incoming-order', 'modal-forgot']) {
-                const el = document.getElementById(id);
-                if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); return; }
-            }
-            if (!document.getElementById('modal-confirm-logout')?.classList.contains('hidden')) { cancelLogoutModal(); return; }
-            if (!document.getElementById('modal-rating')?.classList.contains('hidden')) { closeRatingModal(); return; }
-            if (!document.getElementById('modal-incoming-chat')?.classList.contains('hidden')) { closeIncomingChatModal(); return; }
-            if (!document.getElementById('modal-cart')?.classList.contains('hidden')) { closeCartModal(); return; }
-            if (!document.getElementById('modal-notif')?.classList.contains('hidden')) { closeNotificationModal(); return; }
-            if (!document.getElementById('view-chat')?.classList.contains('hidden')) {
-                if (typeof isChatRoomActive === 'function' && isChatRoomActive()) { backToChatList(); return; }
-                closeChat();
-                return;
-            }
-            if (isMerchantDetailOpen()) { closeMerchantDetail(); return; }
-            if (currentUser && !document.getElementById('view-dashboard')?.classList.contains('hidden')) {
-                const rootTab = getHomeTabForCurrentRole();
-                if (tabNavigationHistory.length > 1) {
-                    tabNavigationHistory.pop();
-                    const prevTab = tabNavigationHistory[tabNavigationHistory.length - 1] || rootTab;
-                    renderDashboardContent(prevTab, false);
-                    return;
-                }
-                if (currentSubTab !== rootTab) {
-                    tabNavigationHistory = [rootTab];
-                    renderDashboardContent(rootTab, false);
-                    return;
-                }
-                openExitOlenggoConfirmModal();
-                return;
-            }
-            openExitOlenggoConfirmModal();
-        }
-
-        window.addEventListener('popstate', function () {
-            if (isHandlingHardwareBack) return;
-            isHandlingHardwareBack = true;
-            handleHardwareBackAction();
-            setTimeout(() => { isHandlingHardwareBack = false; }, 150);
-        });
-
-        armBackNavigationTrap();
-
         function openFullGoogleMapsForCoords(lat = null, lng = null, labelText = '') {
             const url = (typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng))
                 ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
@@ -2110,6 +1962,7 @@
                     if (cfg.state_json && typeof cfg.state_json === 'object') {
                         if (!hasPendingMediaSelection && cfg.state_json.qrisImage && !String(cfg.state_json.qrisImage).includes('olengorange2.png') && cfg.state_json.qrisImage !== db.qrisImage) {
                             customQrisImage = cfg.state_json.qrisImage;
+                            window.customQrisImage = customQrisImage;
                             db.qrisImage = cfg.state_json.qrisImage;
                             localStorage.setItem('oleng_global_qris', cfg.state_json.qrisImage);
                             applyQrisImageToAllViews();
@@ -2198,7 +2051,7 @@
             ensureRoleListsSyncedFromUsers();
             db.pricing = getSyncedPricingConfig();
             db.mainBanner = customMainBanner || db.mainBanner || DEFAULT_MAIN_BANNER;
-            db.qrisImage = customQrisImage || db.qrisImage || DEFAULT_QRIS_IMAGE;
+            db.qrisImage = customQrisImage || window.customQrisImage || db.qrisImage || DEFAULT_QRIS_IMAGE;
             localStorage.setItem('oleng_global_banner', db.mainBanner);
             localStorage.setItem('oleng_global_qris', db.qrisImage);
             localStorage.setItem('oleng_go_db', JSON.stringify(db));
@@ -3110,7 +2963,7 @@
                 hasPendingMediaSelection = true;
                 const folderMap = { photo: 'stores', banner: 'banners', food: 'foods', user: 'avatars', qris: 'qris' };
                 const mediaUrl = await uploadMediaFileToStorageOrFallback(file, folderMap[type] || 'general', type === 'banner' ? 600 : 420, 0.75);
-                if (type === 'photo') tempStorePhoto = mediaUrl; else if (type === 'banner') tempStoreBanner = mediaUrl; else if (type === 'food') tempNewFoodPhoto = mediaUrl; else if (type === 'user') tempUserProfilePhoto = mediaUrl; else if (type === 'qris') customQrisImage = mediaUrl; window.customQrisImage = mediaUrl;
+                if (type === 'photo') tempStorePhoto = mediaUrl; else if (type === 'banner') tempStoreBanner = mediaUrl; else if (type === 'food') tempNewFoodPhoto = mediaUrl; else if (type === 'user') tempUserProfilePhoto = mediaUrl; else if (type === 'qris') { customQrisImage = mediaUrl; window.customQrisImage = mediaUrl; }
                 const imgEl = document.getElementById(previewId); if (imgEl) { imgEl.src = mediaUrl; imgEl.classList.remove('hidden'); }
                 showToast('Foto siap! Tekan Simpan agar tersimpan.', 'success');
             } catch (err) {
@@ -3120,10 +2973,12 @@
         }
 
         function saveGlobalQrisImage() {
-            customQrisImage = (typeof customQrisImage !== 'undefined' && customQrisImage) || window.customQrisImage || getSyncedQrisImage(); window.customQrisImage = customQrisImage;
-            db.qrisImage = customQrisImage;
+            const activeQris = (typeof customQrisImage !== 'undefined' && customQrisImage) || window.customQrisImage || getSyncedQrisImage();
+            customQrisImage = activeQris;
+            window.customQrisImage = activeQris;
+            db.qrisImage = activeQris;
             hasPendingMediaSelection = false;
-            localStorage.setItem('oleng_global_qris', customQrisImage);
+            localStorage.setItem('oleng_global_qris', activeQris);
             localStorage.setItem('oleng_go_db', JSON.stringify(db));
             applyQrisImageToAllViews();
             showToast('Foto QRIS diperbarui & terpasang permanen ke semua user!', 'success');
@@ -3244,7 +3099,7 @@
             ensureRoleListsSyncedFromUsers();
             const totalCommission = db.commissionLogs.reduce((sum, item) => sum + Number(item.amount || 0), 0), p = getSyncedPricingConfig();
             const onlineDriversCount = (db.drivers || []).filter(d => d.status === 'Online').length, availableDriversCount = getAvailableOnlineDriversSorted(userCurrentLatLng[0], userCurrentLatLng[1]).length;
-            const qrisCur = customQrisImage || getSyncedQrisImage();
+            const qrisCur = customQrisImage || window.customQrisImage || getSyncedQrisImage();
             container.innerHTML = `<div class="p-4 space-y-4 pb-20 bg-white min-h-full"><div class="bg-[#171717] text-white p-4 rounded-3xl shadow-lg flex items-center justify-between border-2 border-[#FF7900]"><div><span class="text-[10px] text-[#FF9800] font-extrabold uppercase block">PANEL ADMIN SIMADU</span><h2 class="font-black text-sm">Master Control Lengkong</h2></div><button onclick="manualForceSync(true)" class="px-3 py-1.5 bg-[#FF7900] text-white rounded-xl text-[10px] font-black cursor-pointer">Sinkron</button></div><div class="grid grid-cols-2 gap-2.5"><div onclick="renderDashboardContent('admin-users')" class="bg-white p-3.5 rounded-3xl border-2 border-neutral-200 cursor-pointer hover:border-[#FF7900] text-center"><span class="text-[10px] text-neutral-500 uppercase font-extrabold block">DAFTAR USER</span><h3 class="text-lg font-black mt-1">${db.users.length} Akun</h3></div><div onclick="renderDashboardContent('admin-stores')" class="bg-white p-3.5 rounded-3xl border-2 border-neutral-200 cursor-pointer hover:border-[#FF7900] text-center"><span class="text-[10px] text-neutral-500 uppercase font-extrabold block">MITRA TOKO</span><h3 class="text-lg font-black text-[#FF7900] mt-1">${db.merchants.length} Toko</h3></div><div onclick="renderDashboardContent('admin-drivers')" class="bg-white p-3.5 rounded-3xl border-2 border-neutral-200 cursor-pointer hover:border-[#FF7900] text-center"><span class="text-[10px] text-neutral-500 uppercase font-extrabold block">DRIVER AKTIF</span><h3 class="text-sm font-black mt-1">Aktif: ${onlineDriversCount} • Tersedia: ${availableDriversCount}</h3></div><div onclick="renderDashboardContent('history')" class="bg-white p-3.5 rounded-3xl border-2 border-neutral-200 cursor-pointer hover:border-[#FF7900] text-center"><span class="text-[10px] text-neutral-500 uppercase font-extrabold block">ORDERS & KOMISI</span><h3 class="text-xs font-black mt-1">${db.orders.length} Order • Rp ${totalCommission.toLocaleString()}</h3></div></div><div class="grid grid-cols-2 gap-2.5"><button onclick="renderDashboardContent('merchant-manage')" class="py-2.5 px-3 bg-[#171717] text-white font-extrabold rounded-2xl text-xs border border-[#FF7900] cursor-pointer">Kelola Menu</button><button onclick="renderDashboardContent('admin-banner')" class="py-2.5 px-3 bg-white text-[#171717] font-extrabold rounded-2xl text-xs border-2 border-neutral-200 cursor-pointer">Banner Utama</button></div><div class="bg-white p-4 rounded-3xl border-2 border-[#FF7900] space-y-2.5"><h3 class="font-black text-xs uppercase border-b pb-2"><i class="fa-solid fa-qrcode text-[#FF7900] mr-1"></i> Foto QRIS Deposit &amp; Pembayaran (Semua User)</h3><input type="file" accept="image/*" class="w-full p-2 border-2 border-neutral-200 rounded-2xl text-xs" onchange="previewGalleryImage(event, 'admin-qris-preview', 'qris')"><img id="admin-qris-preview" src="${qrisCur}" onerror="this.src='./olengorange2.png'" alt="Preview QRIS" class="w-28 h-28 rounded-2xl object-contain border-2 border-[#171717] mx-auto bg-white p-1"><button type="button" onclick="saveGlobalQrisImage()" class="w-full py-3 bg-[#171717] text-[#FF9800] font-black rounded-2xl text-xs cursor-pointer border border-[#FF7900]">Simpan QRIS Permanen ke Semua User</button></div><div class="bg-white p-4 rounded-3xl border-2 border-[#FF7900] space-y-3"><h3 class="font-black text-xs uppercase border-b pb-2 text-center">Pengaturan Tarif & Komisi</h3><div class="grid grid-cols-2 gap-2.5"><div><input type="number" id="cfg-min-fare" value="${p.minFare}" class="p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-bold w-full"><span class="text-[10px] text-neutral-500 font-semibold block mt-1">Tarif Minimum (Rp)</span></div><div><input type="number" id="cfg-commission" value="${p.commissionPercent}" class="p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-bold w-full"><span class="text-[10px] text-neutral-500 font-semibold block mt-1">Komisi Aplikasi (%)</span></div><div><input type="number" id="cfg-ojek-km" value="${p.ojekPerKm}" class="p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-bold w-full"><span class="text-[10px] text-neutral-500 font-semibold block mt-1">Tarif Per Km Ojek (Rp)</span></div><div><input type="number" id="cfg-food-km" value="${p.foodPerKm}" class="p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-bold w-full"><span class="text-[10px] text-neutral-500 font-semibold block mt-1">Tarif Food Per Km (Rp)</span></div><div><input type="number" id="cfg-driver-timeout" value="${p.driverTimeoutMinutes || 5}" class="p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-bold w-full"><span class="text-[10px] text-neutral-500 font-semibold block mt-1">Auto-Batal Ojek (Menit)</span></div><div><input type="number" id="cfg-search-timeout" value="${p.storeTimeoutMinutes || 5}" class="p-2.5 border-2 border-neutral-200 rounded-2xl text-xs font-bold w-full"><span class="text-[10px] text-neutral-500 font-semibold block mt-1">Auto-Batal Toko (Menit)</span></div></div><button onclick="saveAdminPricingConfig()" class="w-full py-3 bg-[#FF7900] text-white font-extrabold rounded-2xl text-xs cursor-pointer border-b-2 border-[#171717]">Simpan Pengaturan</button></div>${getSimaduBrandFooterHTML()}</div>`;
         }
 
@@ -4019,7 +3874,7 @@
                         vCard('admin', 'notif', 'fa-bell', 'Notifikasi Sistem', 'Pengumuman & notifikasi aplikasi', `<button type="button" id="vs-a-go-ntf" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Buka Notifikasi</button>`),
                         vCard('admin', 'chat', 'fa-comments', 'Chat & Layanan Bantuan', 'Pusat percakapan & bantuan', `<button type="button" id="vs-a-go-cht" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Buka Live Chat</button>`),
                         vCard('admin', 'laporan', 'fa-chart-pie', 'Laporan & Analisis', 'Statistik pengguna, mitra & transaksi', `<p>Pengguna: <b>${users.length}</b> • Driver: <b>${drivers.length}</b> • Toko: <b>${merchants.length}</b> • Transaksi: <b>${orders.length}</b></p>`),
-                        vCard('admin', 'sistem', 'fa-sliders', 'Pengaturan Sistem', 'Banner, QRIS, peta, GPS & sinkronisasi', `<div class="space-y-2"><input type="file" accept="image/*" class="w-full text-xs" onchange="previewGalleryImage(event, 'vs-qris-prev', 'qris')"><img id="vs-qris-prev" src="${customQrisImage || getSyncedQrisImage()}" onerror="this.src='./olengorange2.png'" class="w-20 h-20 rounded-xl object-contain border bg-white"><button type="button" id="vs-qris-save" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Simpan QRIS Permanen</button><button type="button" id="vs-a-go-ban" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Kelola Banner Utama</button></div>`),
+                        vCard('admin', 'sistem', 'fa-sliders', 'Pengaturan Sistem', 'Banner, QRIS, peta, GPS & sinkronisasi', `<div class="space-y-2"><input type="file" accept="image/*" class="w-full text-xs" onchange="previewGalleryImage(event, 'vs-qris-prev', 'qris')"><img id="vs-qris-prev" src="${customQrisImage || window.customQrisImage || getSyncedQrisImage()}" onerror="this.src='./olengorange2.png'" class="w-20 h-20 rounded-xl object-contain border bg-white"><button type="button" id="vs-qris-save" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Simpan QRIS Permanen</button><button type="button" id="vs-a-go-ban" class="w-full py-2 bg-[#171717] text-[#FF9800] font-black rounded-xl cursor-pointer">Kelola Banner Utama</button></div>`),
                         vCard('admin', 'keamanan', 'fa-shield-halved', 'Keamanan Admin', 'Password, OTP & log aktivitas admin', `<input type="password" id="vs-a-pass" placeholder="Ganti password admin..." class="w-full p-2 bg-white border-2 rounded-xl"><button type="button" id="vs-a-save-s" class="w-full py-2 bg-[#FF7900] text-white font-black rounded-xl cursor-pointer">Simpan Password Admin</button>`)
                     ];
                 }
