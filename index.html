@@ -1280,17 +1280,65 @@
             if (typeof syncUnifiedDashboardUI === 'function' && !isUserCurrentlyTypingOrEditing()) syncUnifiedDashboardUI();
         }
 
+        let realtimePullDebounce = null;
+        function scheduleRealtimePullDebounced(delayMs = 250) {
+            clearTimeout(realtimePullDebounce);
+            realtimePullDebounce = setTimeout(() => {
+                if (!document.hidden && typeof pullInitialFromSupabase === 'function') {
+                    pullInitialFromSupabase(false);
+                }
+            }, delayMs);
+        }
+
         function subscribeRealtimeUpdates() {
             if (!supabaseClient || realtimeChannel) return;
             try {
-                realtimeChannel = supabaseClient.channel('oleng-go-realtime-sync')
-                    .on('postgres_changes', { event: '*', schema: 'public', table: 'chats' }, payload => { pullInitialFromSupabase(false).then(() => { if (payload?.eventType === 'INSERT' && payload?.new) { const r = payload.new; if (deletedChatIds.includes(String(r.id))) return; const chatObj = { id: r.id, from: r.sender_name, to: r.receiver_name, text: r.message_text, time: r.sent_time || '' }; if (isMessageForCurrentUser(chatObj)) { notifyBackgroundOnce('chat-' + r.id, `Chat Masuk dari ${r.sender_name}`, String(r.message_text || '').startsWith('data:image') ? '📷 Mengirim foto' : r.message_text); checkAndTriggerIncomingChatPopup(chatObj); } } }); })
-                    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => { pullInitialFromSupabase(false).then(() => { if ((payload?.eventType === 'INSERT' || payload?.eventType === 'UPDATE') && payload?.new) { const r = payload.new; const ordObj = { id: r.order_code, type: r.order_type || 'ojek', customer: r.customer_name, merchant: r.merchant_name, driver: r.driver_name, assignedDriverPhone: r.assigned_driver_phone || r.driver_phone || '', items: r.items_summary, pickup: r.pickup_label || '', dest: r.dest_label || '', total: Number(r.total_amount || 0), status: r.status || 'searching_driver' }; if (isOrderTargetedToCurrentUser(ordObj)) { notifyBackgroundOnce('order-' + ordObj.id + '-' + payload.eventType, `Order Baru ${ordObj.id}`, `${ordObj.items} (${ordObj.customer})`); playAlarmRingtone(); triggerIncomingOrderPopupForOrder(ordObj, true); } } }); })
-                    .on('postgres_changes', { event: '*', schema: 'public', table: 'accounts' }, payload => { if (payload?.eventType === 'DELETE' && payload?.old?.account_id) { const deletedCode = String(payload.old.account_id).toUpperCase(); db.users = (db.users || []).filter(u => String(u.accountId || '').toUpperCase() !== deletedCode); db.merchants = (db.merchants || []).filter(m => String(m.accountId || '').toUpperCase() !== deletedCode); db.drivers = (db.drivers || []).filter(d => String(d.accountId || '').toUpperCase() !== deletedCode); localStorage.setItem('oleng_go_db', JSON.stringify(db)); } pullInitialFromSupabase(false); })
-                    .on('postgres_changes', { event: '*', schema: 'public', table: 'merchants' }, () => pullInitialFromSupabase(false))
-                    .on('postgres_changes', { event: '*', schema: 'public', table: 'drivers' }, () => pullInitialFromSupabase(false))
-                    .on('postgres_changes', { event: '*', schema: 'public', table: 'foods' }, () => pullInitialFromSupabase(false))
-                    .on('postgres_changes', { event: '*', schema: 'public', table: 'app_config' }, () => pullInitialFromSupabase(false))
+                realtimeChannel = supabaseClient
+                    .channel('oleng-go-realtime-sync')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'chats' }, payload => {
+                        if (payload?.eventType === 'INSERT' && payload?.new) {
+                            const r = payload.new;
+                            if (deletedChatIds.includes(String(r.id))) return;
+                            const chatObj = { id: r.id, from: r.sender_name, to: r.receiver_name, text: r.message_text, time: r.sent_time || '' };
+                            if (!db.chats.some(c => String(c.id) === String(chatObj.id))) db.chats.push(chatObj);
+                            if (isMessageForCurrentUser(chatObj)) {
+                                notifyBackgroundOnce('chat-' + r.id, `Chat Masuk dari ${r.sender_name}`, String(r.message_text || '').startsWith('data:image') ? '📷 Mengirim foto' : r.message_text);
+                                checkAndTriggerIncomingChatPopup(chatObj);
+                            }
+                            updateHomeHeaderBadgesOnly();
+                            if (document.getElementById('view-chat') && !document.getElementById('view-chat').classList.contains('hidden')) {
+                                if (isChatRoomActive()) renderPersonalChatMessages();
+                                else renderChatContacts();
+                            }
+                        }
+                        scheduleRealtimePullDebounced(300);
+                    })
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {
+                        if ((payload?.eventType === 'INSERT' || payload?.eventType === 'UPDATE') && payload?.new) {
+                            const r = payload.new;
+                            const ordObj = { id: r.order_code, type: r.order_type || 'ojek', customer: r.customer_name, merchant: r.merchant_name, driver: r.driver_name, assignedDriverPhone: r.assigned_driver_phone || r.driver_phone || '', items: r.items_summary, pickup: r.pickup_label || '', dest: r.dest_label || '', total: Number(r.total_amount || 0), status: r.status || 'searching_driver' };
+                            if (isOrderTargetedToCurrentUser(ordObj)) {
+                                notifyBackgroundOnce('order-' + ordObj.id + '-' + payload.eventType, `Order Baru ${ordObj.id}`, `${ordObj.items} (${ordObj.customer})`);
+                                playAlarmRingtone();
+                                triggerIncomingOrderPopupForOrder(ordObj, true);
+                            }
+                        }
+                        scheduleRealtimePullDebounced(300);
+                    })
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'accounts' }, payload => {
+                        if (payload?.eventType === 'DELETE' && payload?.old?.account_id) {
+                            const deletedCode = String(payload.old.account_id).toUpperCase();
+                            db.users = (db.users || []).filter(u => String(u.accountId || '').toUpperCase() !== deletedCode);
+                            db.merchants = (db.merchants || []).filter(m => String(m.accountId || '').toUpperCase() !== deletedCode);
+                            db.drivers = (db.drivers || []).filter(d => String(d.accountId || '').toUpperCase() !== deletedCode);
+                            localStorage.setItem('oleng_go_db', JSON.stringify(db));
+                        }
+                        scheduleRealtimePullDebounced(300);
+                    })
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'merchants' }, () => scheduleRealtimePullDebounced(300))
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'drivers' }, () => scheduleRealtimePullDebounced(300))
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'foods' }, () => scheduleRealtimePullDebounced(300))
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'app_config' }, () => scheduleRealtimePullDebounced(300))
                     .subscribe();
             } catch (err) { console.warn('Realtime info:', err?.message || err); }
         }
@@ -1411,18 +1459,24 @@
 
         function mergeByKey(localArr, remoteArr, keyFn) {
             const map = new Map();
-            (localArr || []).forEach(item => { const k = keyFn(item); if (k) map.set(k, item); });
+            (localArr || []).forEach(item => { const k = keyFn(item); if (k) map.set(k, { ...item }); });
             (remoteArr || []).forEach(item => {
                 const k = keyFn(item);
-                if (k) {
-                    const prev = map.get(k), merged = prev ? { ...prev, ...item } : { ...item };
-                    if (prev && prev.password && (!item.password || String(item.password).trim() === '')) merged.password = String(prev.password).trim();
-                    else if (merged.password) merged.password = String(merged.password).trim();
-                    if (!merged.password) merged.password = '123';
-                    if (prev && typeof prev.balance === 'number') merged.balance = Math.max(Number(prev.balance || 0), Number(item.balance || 0));
-                    for (const field of ['name', 'address', 'operationalHours']) { if (prev && prev[field] && (!item[field] || String(item[field]).trim() === '')) merged[field] = prev[field]; }
-                    map.set(k, merged);
+                if (!k) return;
+                const prev = map.get(k);
+                const merged = prev ? { ...prev, ...item } : { ...item };
+                if (prev && prev.password && (!item.password || String(item.password).trim() === '')) merged.password = String(prev.password).trim();
+                else if (merged.password) merged.password = String(merged.password).trim();
+                if (!merged.password) merged.password = '123';
+                const prevTs = Number(prev?.balanceUpdatedAt || prev?.updatedAt || 0);
+                const itemTs = Number(item?.balanceUpdatedAt || item?.updatedAt || 0);
+                if (typeof prev?.balance === 'number' || typeof item?.balance === 'number') {
+                    if (itemTs > prevTs && typeof item?.balance === 'number') merged.balance = Number(item.balance);
+                    else if (prevTs > itemTs && typeof prev?.balance === 'number') merged.balance = Number(prev.balance);
+                    else merged.balance = Number(item?.balance ?? prev?.balance ?? 0);
                 }
+                for (const field of ['name', 'address', 'operationalHours']) { if (prev && prev[field] && (!item[field] || String(item[field]).trim() === '')) merged[field] = prev[field]; }
+                map.set(k, merged);
             });
             return Array.from(map.values());
         }
@@ -1588,7 +1642,7 @@
                 if (cfg) {
                     if (!hasPendingMediaSelection && cfg.main_banner && cfg.main_banner !== db.mainBanner) { customMainBanner = cfg.main_banner; db.mainBanner = cfg.main_banner; localStorage.setItem('oleng_global_banner', cfg.main_banner); hasChanges = true; }
                     if ((Date.now() - Number(lastAdminPricingSavedAt || 0)) >= 15000) {
-                        const nextPricing = normalizePricingConfig({ minFare: cfg.min_fare ?? db.pricing?.minFare ?? 8000, ojekPerKm: cfg.ojek_per_km ?? db.pricing?.ojekPerKm ?? 2500, foodPerKm: cfg.food_per_km ?? db.pricing?.foodPerKm ?? 2000, commissionPercent: cfg.commission_percent ?? db.pricing?.commissionPercent ?? 10, driverTimeoutMinutes: cfg.state_json?.pricing?.driverTimeoutMinutes ?? db.pricing?.driverTimeoutMinutes ?? 5, storeTimeoutMinutes: cfg.state_json?.pricing?.storeTimeoutMinutes ?? db.pricing?.storeTimeoutMinutes ?? 5 });
+                        const nextPricing = normalizePricingConfig({ minFare: cfg.min_fare ?? db.pricing?.minFare ?? 8000, ojekPerKm: cfg.ojek_per_km ?? db.pricing?.ojekPerKm ?? 2500, foodPerKm: cfg.food_per_km ?? db.pricing?.foodPerKm ?? 2000, commission_percent: cfg.commission_percent ?? db.pricing?.commissionPercent ?? 10, driverTimeoutMinutes: cfg.state_json?.pricing?.driverTimeoutMinutes ?? db.pricing?.driverTimeoutMinutes ?? 5, storeTimeoutMinutes: cfg.state_json?.pricing?.storeTimeoutMinutes ?? db.pricing?.storeTimeoutMinutes ?? 5 });
                         if (JSON.stringify(nextPricing) !== JSON.stringify(db.pricing)) { db.pricing = nextPricing; hasChanges = true; }
                     }
                     if (cfg.state_json && typeof cfg.state_json === 'object') {
@@ -3702,4 +3756,3 @@
     </script>
 </body>
 </html>
-
