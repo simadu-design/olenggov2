@@ -132,7 +132,7 @@
     </script>
 
     <div id="toast-container" class="fixed top-4 right-4 z-[9998] flex flex-col gap-2 pointer-events-none max-w-xs"></div>
-   <div id="app" class="flex-1 flex flex-col h-full max-w-md mx-auto w-full bg-white shadow-2xl relative overflow-hidden border-x border-[#292929]">
+    <div id="app" class="flex-1 flex flex-col h-full max-w-md mx-auto w-full bg-white shadow-2xl relative overflow-hidden border-x border-[#292929]">
 
         <div id="view-auth" class="flex-1 flex flex-col justify-between p-6 bg-gradient-to-br from-[#171717] via-[#292929] to-[#FF7900] text-white overflow-y-auto z-30">
             <div class="my-auto text-center space-y-5">
@@ -456,7 +456,6 @@
                 <div id="cart-simadu-footer-slot"></div>
             </div>
         </div>
-
         <div id="modal-forgot" class="fixed inset-0 bg-black/60 z-[85] hidden flex flex-col justify-center items-center p-4">
             <div class="bg-white rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl border-2 border-[#FF7900]">
                 <div class="flex justify-between items-center border-b pb-2">
@@ -630,7 +629,7 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-   <script>
+    <script>
         let ADMIN_MAIN_WA = '6285624736602';
         const ADMIN_OWN_STORE_ID = 'TOKOADM01';
         const SUPABASE_MEDIA_BUCKET = 'oleng-media';
@@ -842,7 +841,7 @@
             const chatSlot = document.getElementById('chat-simadu-footer-slot'); if (chatSlot && !chatSlot.innerHTML.trim()) chatSlot.innerHTML = getSimaduBrandFooterHTML();
         }
     </script>
-   <script>
+    <script>
         function pushAppNavigationState(routeTag = '') {
             const now = Date.now();
             if (isHandlingHardwareBack || (now - lastHistoryPushTime) < 180) return;
@@ -1169,7 +1168,7 @@
             return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable;
         }
     </script>
-   <script>
+    <script>
         function compressImageFileToDataUrl(file, maxSize = 320, quality = 0.7) {
             return new Promise((resolve, reject) => {
                 if (file && typeof file.size === 'number' && file.size > MAX_UPLOAD_FILE_BYTES) return reject(new Error('Ukuran file gambar melebihi batas 5 MB.'));
@@ -1534,7 +1533,7 @@
             finally { isSyncingNow = false; }
         }
     </script>
-   <script>
+    <script>
         function getProfileSyncedBalance() {
             if (!currentUser) return 0;
             const role = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role;
@@ -1819,7 +1818,19 @@
             setInterval(() => { processDriverResponseTimeouts(); flushOfflineSyncQueue(); if (!document.hidden && !isUserCurrentlyTypingOrEditing()) pullInitialFromSupabase(false); }, 6000);
         });
     </script>
-   <script>
+    <script>
+        function hasExistingStoreForPhone(normPhone, excludeAccountId = '') {
+            const targetPhone = normalizePhone(normPhone);
+            if (!targetPhone) return false;
+            const excl = String(excludeAccountId || '').toUpperCase();
+            return (db.merchants || []).some(m => {
+                const acc = String(m?.accountId || '').toUpperCase();
+                if (acc === ADMIN_OWN_STORE_ID) return false;
+                if (excl && acc === excl) return false;
+                return normalizePhone(m?.whatsapp || m?.phone || '') === targetPhone;
+            });
+        }
+
         function switchAuthTab(tab) {
             const isLogin = tab === 'login';
             document.getElementById('form-login').classList.toggle('hidden', !isLogin);
@@ -1870,15 +1881,27 @@
                 if (phone.length < 9 || phone.length > 16) return showToast('Masukkan nomor HP yang valid (9-16 digit)!', 'error');
                 if (password.length < 3) return showToast('Kata sandi minimal 3 karakter!', 'error');
                 if (role === 'admin' && phone !== '085624736602') return showToast('Login Admin wajib menggunakan Nomor HP 085624736602!', 'error');
-                pullInitialFromSupabase(false).catch(() => {});
+                await pullInitialFromSupabase(false).catch(() => {});
                 if (!Array.isArray(db.users)) db.users = [];
                 let foundUser = db.users.find(u => normalizePhone(u.phone) === phone && u.role === role);
                 if (!foundUser && phone === '085624736602' && role === 'admin') { foundUser = { ...DEFAULT_ADMIN_ACCOUNT, password: password || '123' }; db.users.push(foundUser); }
-                if (!foundUser) { foundUser = { id: Date.now(), accountId: generateAutoAccountIdFromPhone(phone, role), name: 'Pengguna ' + phone, phone, role, status: 'Aktif', address: 'Kecamatan Lengkong, Sukabumi', balance: role !== 'customer' ? 50000 : undefined, password: password || '123', photo: './olengorange2.png' }; db.users.unshift(foundUser); }
+                if (!foundUser) {
+                    switchAuthTab('register');
+                    const regPhone = document.getElementById('reg-phone');
+                    const regRole = document.getElementById('reg-role');
+                    if (regPhone) regPhone.value = phone;
+                    if (regRole && ['customer', 'driver', 'merchant'].includes(role)) {
+                        regRole.value = role;
+                        toggleRegisterRoleFields();
+                    }
+                    return showToast(`Akun dengan nomor ${phone} (role ${role}) belum terdaftar. Silakan daftar terlebih dahulu.`, 'info');
+                }
                 if (['nonaktif', 'diblokir', 'terkunci'].includes(String(foundUser.status || '').toLowerCase()) || foundUser.isLocked) return showToast(`Akun "${rawPhone}" sedang dikunci/nonaktif oleh Admin!`, 'error');
                 const storedPass = String(foundUser.password || '').trim(), isAdminOverride = (phone === '085624736602' && role === 'admin' && (password === '123' || !storedPass));
                 if (storedPass && storedPass !== password && !isAdminOverride) return showToast('Kata sandi salah! (Sandi awal uji coba: 123)', 'error');
                 foundUser.password = password || storedPass || '123';
+                foundUser.phone = phone;
+                if (!foundUser.accountId) foundUser.accountId = generateAutoAccountIdFromPhone(phone, role);
                 currentUser = { ...foundUser }; adminViewMode = role === 'admin' ? 'admin' : null;
                 currentSubTab = role === 'admin' ? 'admin-dash' : role === 'merchant' ? 'merchant-manage' : role === 'driver' ? 'driver-orders' : 'home';
                 tabNavigationHistory = [currentSubTab]; ensureRoleListsSyncedFromUsers();
@@ -1894,8 +1917,8 @@
             const role = document.getElementById('reg-role').value, rawPhone = document.getElementById('reg-phone').value.trim(), phone = normalizePhone(rawPhone), name = sanitizePlainText(document.getElementById('reg-name').value), password = document.getElementById('reg-password').value.trim();
             if (phone.length < 9 || phone.length > 16 || !password || !name) return showToast('Nama, Nomor HP (9-16 digit), dan kata sandi wajib diisi!', 'error');
             if (password.length < 3) return showToast('Kata sandi minimal 3 karakter!', 'error');
-            if (db.users.find(u => normalizePhone(u.phone) === phone && u.role === role)) { switchAuthTab('login'); document.getElementById('login-phone').value = phone; return showToast(`Nomor HP "${rawPhone}" sudah terdaftar.`, 'error'); }
             if (role === 'admin' && phone !== '085624736602') return showToast('Admin wajib menggunakan nomor 085624736602!', 'error');
+            if (db.users.some(u => normalizePhone(u.phone) === phone)) { switchAuthTab('login'); document.getElementById('login-phone').value = phone; return showToast(`Nomor HP "${rawPhone}" sudah memiliki akun utama.`, 'error'); }
             let driverData = {}, merchantData = {};
             if (role === 'driver') {
                 const ktp = sanitizePlainText(document.getElementById('reg-driver-ktp').value), plate = sanitizePlainText(document.getElementById('reg-driver-plate').value).toUpperCase(), bikeType = sanitizePlainText(document.getElementById('reg-driver-bike').value);
@@ -1903,6 +1926,7 @@
                 driverData = { ktp, plate, bikeType, vehicle: `${bikeType} - ${plate}` };
             }
             if (role === 'merchant') {
+                if (hasExistingStoreForPhone(phone)) return showToast(`Nomor HP "${phone}" sudah memiliki toko. Satu nomor HP maksimal satu toko.`, 'error');
                 const ownerName = sanitizePlainText(document.getElementById('reg-merchant-owner').value), shopName = sanitizePlainText(document.getElementById('reg-merchant-shop').value), ktp = sanitizePlainText(document.getElementById('reg-merchant-ktp').value), address = sanitizePlainText(document.getElementById('reg-merchant-address').value);
                 if (!ownerName || !shopName || !ktp) return showToast('Lengkapi Nama Pemilik, Nama Toko, dan KTP!', 'error');
                 if (!isRegMerchantLocationLocked) return showToast('Klik Kunci Lokasi pada peta toko terlebih dahulu!', 'error');
@@ -1918,7 +1942,6 @@
             await recordAccountAuthEventToSupabase('REGISTER', newUser);
             showToast(`Pendaftaran berhasil! Silakan masuk dengan ${phone}.`, 'success');
         }
-
         function openForgotPasswordModal() { const refInput = document.getElementById('forgot-account-ref'), p = document.getElementById('login-phone')?.value.trim(); if (refInput && p) refInput.value = p; pushAppNavigationState('forgot'); document.getElementById('modal-forgot').classList.remove('hidden'); }
         function redirectForgotPasswordToAdminChat() {
             const refVal = (document.getElementById('forgot-account-ref')?.value || '').trim() || 'No. HP Belum Diisi';
@@ -2062,7 +2085,7 @@
             document.getElementById('modal-incoming-order').classList.remove('hidden');
         }
     </script>
-   <script>
+    <script>
         async function handleDeliveryProofPick(e) {
             const file = e.target.files?.[0]; if (!file) return;
             try { hasPendingMediaSelection = true; const url = await uploadMediaFileToStorageOrFallback(file, 'deliveries', 480, 0.72); tempDeliveryProofUrl = url; const prev = document.getElementById('delivery-proof-preview'); if (prev) { prev.src = url; prev.classList.remove('hidden'); } showToast('Foto bukti sampai siap disimpan.', 'success'); }
@@ -2317,7 +2340,7 @@
             } finally { isSubmittingOrder = false; }
         }
     </script>
-   <script>
+    <script>
         function renderOrderHistory(container) {
             processDriverResponseTimeouts(); markAllNotifsAsRead();
             const myOrders = getAccountOrders(), myNotifs = getAccountNotifs(), myMutations = getAccountMutations(), activeRole = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role;
@@ -2716,7 +2739,6 @@
             container.appendChild(toast); setTimeout(() => toast.remove(), 2500);
         }
     </script>
-
     <script id="oleng-market-addon-script">
         (function () {
             const MARKET_STORAGE_KEY = 'oleng_market_addon_db_v1', MARKET_DELETED_CODES_KEY = 'oleng_market_deleted_codes_v1', MARKET_FAVORITES_KEY = 'oleng_market_favorites_v1', MARKET_PAGE_SIZE = 6, MARKET_MAX_PHOTOS = 4, MARKET_OFFER_TYPES = ['JUAL', 'SEWA', 'CARI', 'JASA'];
