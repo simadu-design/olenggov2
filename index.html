@@ -2542,7 +2542,7 @@
             destLatLng = normalizeLatLngPair(destLatLng, [-7.1285, 106.8510]);
             const map = L.map(mapId, { zoomControl: true, minZoom: 5, maxZoom: 19 }).setView(userCurrentLatLng, 15);
             getBaseTileLayerForMode().addTo(map);
-            attachMapOverlayControls(mapId, mapId, false);
+v            attachMapOverlayControls(mapId, mapId, false);
             plotAllMerchantsAndDrivers(map, false);
             const pickupMarker = L.marker(userCurrentLatLng, { draggable: true }).addTo(map).bindPopup('<b>Titik Jemput</b>'), destMarker = L.marker(destLatLng, { draggable: true }).addTo(map).bindPopup('<b>Titik Tujuan</b>');
             routeSelectionState = { pickupMarker, destMarker, pickupLabelId: pickupInputId, destLabelId: destInputId, isOjek, mapId, stepMode: 'pickup' };
@@ -4355,6 +4355,399 @@
     document.addEventListener('DOMContentLoaded', () => {
         enforceOnePhoneOneStoreCentral();
         emitCentralBroadcast('boot');
+    });
+})();
+</script>
+<script id="og-critical-store-sync-fix">
+(function () {
+    if (window.__ogCriticalStoreSyncFixReady) return;
+    window.__ogCriticalStoreSyncFixReady = true;
+
+    const ADMIN_WA_CANON = '085624736602';
+    const SYNC_TAG = 'OG-SYNC-' + Math.random().toString(36).slice(2, 8);
+    let liveChannel = null;
+    let pullDebounce = null;
+
+    function canonPhone(raw) {
+        if (typeof normalizePhone === 'function') return normalizePhone(raw);
+        let d = String(raw || '').replace(/\D/g, '');
+        if (!d) return '';
+        if (d.startsWith('62')) d = '0' + d.slice(2);
+        else if (d.startsWith('8')) d = '0' + d;
+        return d;
+    }
+
+    function getAdminAccountObj() {
+        if (!Array.isArray(db.users)) db.users = [];
+        let adm = db.users.find(u => canonPhone(u.phone) === ADMIN_WA_CANON);
+        if (!adm && typeof DEFAULT_ADMIN_ACCOUNT !== 'undefined') {
+            adm = { ...DEFAULT_ADMIN_ACCOUNT, phone: ADMIN_WA_CANON };
+            db.users.push(adm);
+        }
+        return adm;
+    }
+
+    function getStoreApprovalStatus(m) {
+        const raw = String(m?.approvalStatus || m?.approval_status || '').trim().toLowerCase();
+        if (['rejected', 'ditolak'].includes(raw)) return 'rejected';
+        if (['pending', 'menunggu', 'menunggu persetujuan'].includes(raw)) return 'pending';
+        return 'approved';
+    }
+
+    function isStoreActiveStatus(m) {
+        if (!m) return false;
+        if (m.isLocked || String(m.status || '').toLowerCase() === 'terkunci') return false;
+        const st = String(m.status || 'Buka').trim().toLowerCase();
+        return !['nonaktif', 'tutup', 'ditolak', 'menunggu persetujuan'].includes(st);
+    }
+
+    function isStoreVisibleToCustomer(m) {
+        if (!m || !String(m.name || '').trim()) return false;
+        if (getStoreApprovalStatus(m) !== 'approved') return false;
+        return isStoreActiveStatus(m);
+    }
+
+    // Menyatukan aturan: 1 nomor HP = 1 toko & menghubungkan pemilik akun dengan ID toko
+    function reconcileStoresOnePerPhone() {
+        if (!Array.isArray(db.merchants)) db.merchants = [];
+        const admAcc = getAdminAccountObj();
+        const admOwnerId = String(admAcc?.accountId || 'ADM01').toUpperCase();
+
+        const mapByPhone = new Map();
+        const extraWithoutPhone = [];
+
+        db.merchants.forEach(m => {
+            if (!m) return;
+            const acc = String(m.accountId || '').trim().toUpperCase();
+            const isAdminDefaultOrOwner = acc === ADMIN_OWN_STORE_ID || String(m.id) === '901' || canonPhone(m.whatsapp || m.ownerPhone) === ADMIN_WA_CANON;
+            const p = canonPhone(m.whatsapp || m.ownerPhone) || (isAdminDefaultOrOwner ? ADMIN_WA_CANON : '');
+
+            if (!p) {
+                extraWithoutPhone.push(m);
+                return;
+            }
+
+            m.whatsapp = p;
+            m.ownerPhone = canonPhone(m.ownerPhone || p);
+            if (!m.ownerAccountId) {
+                const matchedUser = (db.users || []).find(u => canonPhone(u.phone) === p);
+                m.ownerAccountId = String(matchedUser?.accountId || (p === ADMIN_WA_CANON ? admOwnerId : acc || ('ACC_' + p))).toUpperCase();
+            }
+            if (!m.accountId) {
+                m.accountId = p === ADMIN_WA_CANON ? (typeof ADMIN_OWN_STORE_ID !== 'undefined' ? ADMIN_OWN_STORE_ID : 'TOKOADM01') : ('STORE_' + p);
+            }
+            if (!m.approvalStatus) m.approvalStatus = 'approved';
+            if (!m.status) m.status = 'Buka';
+
+            const prev = mapByPhone.get(p);
+            if (!prev) {
+                mapByPhone.set(p, m);
+            } else {
+                const prevIsDefault = typeof DEFAULT_ADMIN_STORE !== 'undefined' && prev.name === DEFAULT_ADMIN_STORE.name;
+                const curIsDefault = typeof DEFAULT_ADMIN_STORE !== 'undefined' && m.name === DEFAULT_ADMIN_STORE.name;
+                const primary = (prevIsDefault && !curIsDefault) ? m : prev;
+                const secondary = primary === m ? prev : m;
+
+                primary.name = (primary.name && !curIsDefault) ? primary.name : (secondary.name || primary.name);
+                primary.ownerName = primary.ownerName || secondary.ownerName || admAcc?.name || 'Admin SIMADU';
+                primary.address = primary.address || secondary.address || admAcc?.address || 'Kecamatan Lengkong, Sukabumi';
+                primary.category = primary.category || secondary.category || 'Kuliner';
+                primary.operationalHours = primary.operationalHours || secondary.operationalHours || '08:00 - 21:00 WIB';
+                primary.approvalStatus = (getStoreApprovalStatus(primary) === 'approved' || getStoreApprovalStatus(secondary) === 'approved') ? 'approved' : getStoreApprovalStatus(primary);
+                primary.status = isStoreActiveStatus(primary) ? primary.status : (isStoreActiveStatus(secondary) ? secondary.status : primary.status);
+                primary.balance = Math.max(Number(primary.balance || 0), Number(secondary.balance || 0));
+
+                if (Array.isArray(db.foods)) {
+                    db.foods.forEach(f => {
+                        if (String(f.merchantId) === String(secondary.id)) f.merchantId = primary.id;
+                    });
+                }
+                mapByPhone.set(p, primary);
+            }
+        });
+
+        // Pastikan toko milik Admin SIMADU (085624736602) ada & tidak hilang karena role ADMIN
+        if (!mapByPhone.has(ADMIN_WA_CANON)) {
+            const baseAdmStore = typeof DEFAULT_ADMIN_STORE !== 'undefined'
+                ? { ...DEFAULT_ADMIN_STORE }
+                : { id: 901, name: 'Toko SIMADU Lengkong', status: 'Buka', category: 'Kuliner', address: 'Kecamatan Lengkong, Sukabumi', operationalHours: '08:00 - 21:00 WIB', image: './olengorange2.png', banner: './olengorange2.png', lat: -7.1238, lng: 106.8459, balance: 0 };
+            baseAdmStore.whatsapp = ADMIN_WA_CANON;
+            baseAdmStore.ownerPhone = ADMIN_WA_CANON;
+            baseAdmStore.ownerAccountId = admOwnerId;
+            baseAdmStore.approvalStatus = 'approved';
+            mapByPhone.set(ADMIN_WA_CANON, baseAdmStore);
+        }
+
+        const list = [...Array.from(mapByPhone.values()), ...extraWithoutPhone];
+        list.sort((a, b) => {
+            const aIsAdm = canonPhone(a.whatsapp) === ADMIN_WA_CANON ? 0 : 1;
+            const bIsAdm = canonPhone(b.whatsapp) === ADMIN_WA_CANON ? 0 : 1;
+            return aIsAdm - bIsAdm;
+        });
+
+        db.merchants = list;
+        return mapByPhone.get(ADMIN_WA_CANON) || list[0] || null;
+    }
+
+    function getOwnedStoreForActiveSession() {
+        const adminStore = reconcileStoresOnePerPhone();
+        const activeRole = (currentUser?.role === 'admin' && adminViewMode) ? adminViewMode : currentUser?.role;
+        const myPhone = canonPhone(currentUser?.phone);
+
+        if (activeRole === 'admin') {
+            return (db.merchants || []).find(m => canonPhone(m.whatsapp || m.ownerPhone) === (myPhone || ADMIN_WA_CANON)) || adminStore;
+        }
+        if (myPhone) {
+            return (db.merchants || []).find(m => canonPhone(m.whatsapp || m.ownerPhone) === myPhone) || null;
+        }
+        return null;
+    }
+
+    window.getAdminOwnStore = function () {
+        return reconcileStoresOnePerPhone();
+    };
+
+    window.resolveActiveMerchantForManage = function () {
+        return getOwnedStoreForActiveSession() || reconcileStoresOnePerPhone();
+    };
+
+    // Validasi 1 nomor HP = 1 toko saat pendaftaran mitra baru
+    const origHandleRegister = window.handleRegister;
+    if (typeof origHandleRegister === 'function') {
+        window.handleRegister = async function (e) {
+            const roleVal = document.getElementById('reg-role')?.value;
+            const cleanPhone = canonPhone(document.getElementById('reg-phone')?.value || '');
+
+            if (roleVal === 'merchant' && cleanPhone) {
+                reconcileStoresOnePerPhone();
+                const existsStore = (db.merchants || []).some(m => canonPhone(m.whatsapp || m.ownerPhone) === cleanPhone);
+                const existsMerchantUser = (db.users || []).some(u => u.role === 'merchant' && canonPhone(u.phone) === cleanPhone);
+                if (existsStore || existsMerchantUser) {
+                    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+                    if (typeof showToast === 'function') {
+                        showToast(`Pendaftaran ditolak: Nomor HP ${cleanPhone} sudah memiliki toko terdaftar (1 nomor = 1 toko).`, 'error');
+                    }
+                    return;
+                }
+            }
+
+            await origHandleRegister(e);
+
+            if (roleVal === 'merchant' && cleanPhone) {
+                const store = (db.merchants || []).find(m => canonPhone(m.whatsapp || m.ownerPhone) === cleanPhone);
+                if (store && cleanPhone !== ADMIN_WA_CANON) {
+                    store.approvalStatus = 'pending';
+                    store.status = 'Menunggu Persetujuan';
+                    store.ownerPhone = cleanPhone;
+                    if (typeof addAccountNotification === 'function') {
+                        addAccountNotification(
+                            'Pendaftaran Toko Baru',
+                            `Toko "${store.name}" (${store.ownerName || '-'}, HP: ${cleanPhone}) menunggu persetujuan Admin.`,
+                            'Admin SIMADU',
+                            `new-store-${cleanPhone}-${Date.now()}`
+                        );
+                    }
+                }
+            }
+
+            reconcileStoresOnePerPhone();
+            localStorage.setItem('oleng_go_db', JSON.stringify(db));
+            if (typeof syncAllToSupabase === 'function') await syncAllToSupabase();
+            emitStoreRealtime('register_mitra');
+        };
+    }
+
+    // Tindakan Admin: Setujui / Tolak / Aktifkan / Nonaktifkan / Hapus Toko
+    window.adminApproveStore = async function (storeId, approved) {
+        const m = (db.merchants || []).find(x => String(x.id) === String(storeId) || String(x.accountId || '').toUpperCase() === String(storeId || '').toUpperCase());
+        if (!m) return;
+        if (approved) {
+            m.approvalStatus = 'approved';
+            m.isLocked = false;
+            m.status = 'Buka';
+            if (typeof addAccountNotification === 'function') {
+                addAccountNotification('Toko Disetujui', `Toko "${m.name}" telah disetujui Admin dan tampil di Pesan Makanan.`, m.name, `st-ok-${m.id}-${Date.now()}`);
+            }
+            if (typeof showToast === 'function') showToast(`Toko "${m.name}" disetujui & aktif!`, 'success');
+        } else {
+            const reason = window.prompt('Alasan penolakan toko:', 'Data belum sesuai / perlu verifikasi ulang');
+            if (reason === null) return;
+            m.approvalStatus = 'rejected';
+            m.status = 'Ditolak';
+            m.lockReason = String(reason || 'Ditolak Admin').trim();
+            if (typeof addAccountNotification === 'function') {
+                addAccountNotification('Toko Ditolak', `Pendaftaran toko "${m.name}" ditolak: ${m.lockReason}`, m.name, `st-rej-${m.id}-${Date.now()}`);
+            }
+            if (typeof showToast === 'function') showToast(`Toko "${m.name}" ditolak.`, 'info');
+        }
+        reconcileStoresOnePerPhone();
+        localStorage.setItem('oleng_go_db', JSON.stringify(db));
+        if (typeof syncAllToSupabase === 'function') await syncAllToSupabase();
+        emitStoreRealtime('approve_store');
+        if (typeof renderAdminStores === 'function' && currentSubTab === 'admin-stores') renderAdminStores(document.getElementById('main-content'));
+    };
+
+    window.adminToggleStoreActive = async function (storeId) {
+        const m = (db.merchants || []).find(x => String(x.id) === String(storeId) || String(x.accountId || '').toUpperCase() === String(storeId || '').toUpperCase());
+        if (!m) return;
+        const currentlyActive = isStoreActiveStatus(m);
+        if (currentlyActive) {
+            m.status = 'Nonaktif';
+            m.isLocked = true;
+            if (typeof showToast === 'function') showToast(`Toko "${m.name}" dinonaktifkan (disembunyikan dari konsumen).`, 'info');
+        } else {
+            m.approvalStatus = 'approved';
+            m.status = 'Buka';
+            m.isLocked = false;
+            m.lockReason = '';
+            if (typeof showToast === 'function') showToast(`Toko "${m.name}" diaktifkan kembali!`, 'success');
+        }
+        reconcileStoresOnePerPhone();
+        localStorage.setItem('oleng_go_db', JSON.stringify(db));
+        if (typeof syncAllToSupabase === 'function') await syncAllToSupabase();
+        emitStoreRealtime('toggle_store_status');
+        if (typeof renderAdminStores === 'function' && currentSubTab === 'admin-stores') renderAdminStores(document.getElementById('main-content'));
+    };
+
+    window.adminDeleteStore = async function (storeId) {
+        const idx = (db.merchants || []).findIndex(x => String(x.id) === String(storeId) || String(x.accountId || '').toUpperCase() === String(storeId || '').toUpperCase());
+        if (idx === -1) return;
+        const target = db.merchants[idx];
+        const storeName = target.name || 'Toko';
+        if (!window.confirm(`Hapus permanen toko "${storeName}"?`)) return;
+
+        db.merchants.splice(idx, 1);
+        if (Array.isArray(db.foods)) {
+            db.foods = db.foods.filter(f => String(f.merchantId) !== String(target.id));
+        }
+        if (db.activeMerchant && String(db.activeMerchant.id) === String(target.id)) {
+            db.activeMerchant = db.merchants[0] || null;
+        }
+        localStorage.setItem('oleng_go_db', JSON.stringify(db));
+        if (typeof showToast === 'function') showToast(`Toko "${storeName}" dihapus.`, 'success');
+
+        if (typeof supabaseClient !== 'undefined' && supabaseClient && navigator.onLine) {
+            try {
+                if (target.accountId) await supabaseClient.from('merchants').delete().eq('account_id', String(target.accountId).toUpperCase());
+                if (typeof target.id === 'number') await supabaseClient.from('merchants').delete().eq('id', target.id);
+                if (typeof syncAllToSupabase === 'function') await syncAllToSupabase();
+            } catch (e) {}
+        }
+        emitStoreRealtime('delete_store');
+        if (typeof renderAdminStores === 'function' && currentSubTab === 'admin-stores') renderAdminStores(document.getElementById('main-content'));
+    };
+
+    // Halaman Pesan Makanan Konsumen: gunakan tabel/list yang sama dengan Master Control, tampilkan toko disetujui & aktif
+    const origRenderCustomerFood = window.renderCustomerFood;
+    window.renderCustomerFood = function (container) {
+        reconcileStoresOnePerPhone();
+        const backup = [...(db.merchants || [])];
+        db.merchants = backup.filter(m => isStoreVisibleToCustomer(m));
+        try {
+            return typeof origRenderCustomerFood === 'function' ? origRenderCustomerFood(container) : undefined;
+        } finally {
+            db.merchants = backup;
+        }
+    };
+
+    // Halaman Master Control -> Kelola Toko: tampilkan semua toko (aktif, menunggu persetujuan, nonaktif, ditolak) + menu tiap toko
+    window.renderAdminStores = function (container) {
+        if (!container) return;
+        reconcileStoresOnePerPhone();
+        const stores = db.merchants || [];
+        container.innerHTML = `
+            <div class="p-4 space-y-4 pb-20 bg-white min-h-full">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="font-extrabold text-base text-[#171717]">Kelola Toko Master Control (${stores.length})</h2>
+                        <p class="text-[10px] text-neutral-600 font-semibold">1 Nomor HP = 1 Toko • Semua status ditampilkan</p>
+                    </div>
+                    <button type="button" onclick="renderDashboardContent('admin-dash', false)" class="text-xs font-bold cursor-pointer"><i class="fa-solid fa-arrow-left"></i> Kembali</button>
+                </div>
+                <div class="space-y-4">
+                    ${stores.map(m => {
+                        const appSt = getStoreApprovalStatus(m);
+                        const activeNow = isStoreActiveStatus(m);
+                        const statusLabel = appSt === 'pending' ? 'MENUNGGU PERSETUJUAN' : appSt === 'rejected' ? 'DITOLAK' : (activeNow ? 'AKTIF' : 'NONAKTIF');
+                        const badgeClass = appSt === 'pending' ? 'bg-amber-100 text-amber-900' : appSt === 'rejected' ? 'bg-rose-100 text-rose-800' : (activeNow ? 'bg-emerald-100 text-emerald-800' : 'bg-neutral-200 text-neutral-700');
+                        const storeMenus = (db.foods || []).filter(f => String(f.merchantId) === String(m.id));
+                        return `
+                            <div class="bg-white p-4 rounded-3xl border-2 border-neutral-200 space-y-2.5 shadow-xs">
+                                <div class="flex items-start gap-3">
+                                    <img src="${m.image || './olengorange2.png'}" class="w-12 h-12 rounded-2xl object-cover border border-neutral-200 shrink-0 bg-white" alt="Logo Toko">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class="text-[10px] bg-[#F3F3F3] font-black px-2 py-0.5 rounded">HP: ${canonPhone(m.whatsapp || m.ownerPhone) || '-'}</span>
+                                            <span class="text-[10px] ${badgeClass} font-black px-2 py-0.5 rounded">${statusLabel}</span>
+                                        </div>
+                                        <h4 class="font-bold text-sm mt-1 truncate">${m.name || 'Toko'}</h4>
+                                        <p class="text-[10px] text-neutral-600 truncate">Pemilik: ${m.ownerName || '-'} • ${m.category || 'Kuliner'}</p>
+                                        <p class="text-[10px] text-neutral-600 truncate">${m.address || 'Kecamatan Lengkong, Sukabumi'}</p>
+                                        <p class="text-[10px] font-bold text-[#171717] mt-0.5">Menu terdaftar: ${storeMenus.length} item</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-1.5 pt-2 border-t border-neutral-100 flex-wrap">
+                                    ${appSt !== 'approved' ? `<button type="button" onclick="window.adminApproveStore('${m.id}', true)" class="px-2.5 py-1 bg-emerald-600 text-white rounded-xl text-[10px] font-black cursor-pointer">Setujui</button>` : ''}
+                                    ${appSt === 'pending' ? `<button type="button" onclick="window.adminApproveStore('${m.id}', false)" class="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-xl text-[10px] font-black cursor-pointer">Tolak</button>` : ''}
+                                    <button type="button" onclick="window.adminToggleStoreActive('${m.id}')" class="px-2.5 py-1 bg-[#171717] text-[#FF9800] rounded-xl text-[10px] font-black cursor-pointer">${activeNow ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                                    <button type="button" onclick="db.activeMerchant = db.merchants.find(x => String(x.id) === String('${m.id}')); renderDashboardContent('merchant-manage', true)" class="px-2.5 py-1 bg-[#FF7900] text-white rounded-xl text-[10px] font-black cursor-pointer">Lihat Menu</button>
+                                    <button type="button" onclick="window.adminDeleteStore('${m.id}')" class="px-2.5 py-1 bg-rose-100 hover:bg-rose-600 hover:text-white text-rose-800 rounded-xl text-[10px] font-black cursor-pointer"><i class="fa-solid fa-trash mr-0.5"></i> Hapus</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+                ${typeof getSimaduBrandFooterHTML === 'function' ? getSimaduBrandFooterHTML() : ''}
+            </div>
+        `;
+    };
+
+    // Sinkronisasi Realtime lintas perangkat + refresh setelah INSERT / UPDATE / DELETE
+    function emitStoreRealtime(reason = 'change') {
+        if (typeof supabaseClient === 'undefined' || !supabaseClient || !navigator.onLine) return;
+        try {
+            if (!liveChannel) {
+                liveChannel = supabaseClient
+                    .channel('oleng-live-store-channel', { config: { broadcast: { self: false } } })
+                    .on('broadcast', { event: 'store_sync' }, payload => {
+                        if (payload?.payload?.senderId === SYNC_TAG) return;
+                        clearTimeout(pullDebounce);
+                        pullDebounce = setTimeout(async () => {
+                            if (typeof pullInitialFromSupabase === 'function') await pullInitialFromSupabase(false);
+                            reconcileStoresOnePerPhone();
+                            if (typeof isUserCurrentlyTypingOrEditing === 'function' && !isUserCurrentlyTypingOrEditing()) {
+                                if (currentSubTab === 'food' && typeof renderCustomerFood === 'function') renderCustomerFood(document.getElementById('main-content'));
+                                else if (currentSubTab === 'admin-stores' && typeof renderAdminStores === 'function') renderAdminStores(document.getElementById('main-content'));
+                                else if (currentSubTab === 'merchant-manage' && typeof renderMerchantManage === 'function') renderMerchantManage(document.getElementById('main-content'));
+                            }
+                        }, 180);
+                    })
+                    .subscribe();
+            }
+            liveChannel.send({ type: 'broadcast', event: 'store_sync', payload: { senderId: SYNC_TAG, reason, at: Date.now() } });
+        } catch (e) {}
+    }
+
+    const origSaveDB = window.saveDB;
+    if (typeof origSaveDB === 'function') {
+        window.saveDB = function (successMessage = null, shouldSyncRemote = true) {
+            reconcileStoresOnePerPhone();
+            const res = origSaveDB(successMessage, shouldSyncRemote);
+            if (shouldSyncRemote) emitStoreRealtime(successMessage || 'saveDB');
+            return res;
+        };
+    }
+
+    window.addEventListener('online', async () => {
+        if (typeof flushOfflineSyncQueue === 'function') await flushOfflineSyncQueue();
+        if (typeof pullInitialFromSupabase === 'function') await pullInitialFromSupabase(false);
+        reconcileStoresOnePerPhone();
+        emitStoreRealtime('online_reconnect');
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        reconcileStoresOnePerPhone();
+        emitStoreRealtime('boot');
     });
 })();
 </script>
