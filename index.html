@@ -1512,5 +1512,163 @@
       initRealtimeSubscriptions();
     });
   </script>
+                    const code = 'MKT-' + Math.floor(10000 + Math.random() * 90000);
+                    const newListing = {
+                        listingCode: code,
+                        title,
+                        offerType,
+                        categorySlug,
+                        subcategory,
+                        price,
+                        isNegotiable,
+                        contactForPrice,
+                        itemCondition,
+                        locationLabel,
+                        whatsappPhone,
+                        description,
+                        photos: photosFinal,
+                        status: marketDB.moderationRequired ? 'pending' : 'active',
+                        ownerAccountId: getCurrentAccountKey(),
+                        ownerName: currentUser.name || 'Pengguna',
+                        ownerPhone: normalizePhone(currentUser.phone || ''),
+                        createdAt: new Date().toISOString()
+                    };
+                    marketDB.listings.unshift(newListing);
+                    window.__mktCloseForm();
+                    saveMarketDB(
+                        marketDB.moderationRequired
+                            ? 'Iklan dikirim dan menunggu moderasi.'
+                            : 'Iklan berhasil dipublikasikan!'
+                    );
+                }
+                if (currentSubTab === 'market') {
+                    window.renderOlengMarketHome(document.getElementById('main-content'));
+                }
+            };
+
+            window.__mktOpenDetail = function (listingCode) {
+                const item = marketDB.listings.find(x => x.listingCode === String(listingCode));
+                if (!item) return;
+                ensureMarketModalsExist();
+                pushAppNavigationState('market-detail');
+                marketDetailActivePhotoIdx = 0;
+                renderMarketDetailContent(item);
+                document.getElementById('modal-market-detail').classList.remove('hidden');
+            };
+
+            function renderMarketDetailContent(item) {
+                const card = document.getElementById('market-detail-card');
+                if (!card || !item) return;
+                const photos = Array.isArray(item.photos) && item.photos.length > 0 ? item.photos : ['./olengorange2.png'];
+                const activePhoto = photos[Math.min(marketDetailActivePhotoIdx, photos.length - 1)] || './olengorange2.png';
+                const catObj = getCategoryObj(item.categorySlug);
+                const fav = isListingFavorited(item.listingCode);
+                const owned = isListingOwnedByCurrentUser(item) || isCurrentUserMarketAdmin();
+                const waTarget = normalizePhone(item.whatsappPhone || item.ownerPhone || ADMIN_MAIN_WA) || ADMIN_MAIN_WA;
+                const waText = `Halo ${item.ownerName || 'Penjual'}, saya tertarik dengan iklan "${item.title}" (${item.listingCode}) di OLENG MARKET.`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-center border-b pb-2.5">
+                        <span class="bg-[#171717] text-[#FF9800] text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">${item.offerType} • ${item.listingCode}</span>
+                        <button type="button" onclick="document.getElementById('modal-market-detail').classList.add('hidden')" class="text-neutral-400 text-2xl font-bold cursor-pointer">&times;</button>
+                    </div>
+                    <div class="space-y-2">
+                        <img src="${activePhoto}" class="w-full h-52 object-cover rounded-2xl border bg-[#171717]" alt="${item.title}">
+                        ${photos.length > 1 ? `
+                            <div class="flex gap-2 overflow-x-auto hide-scrollbar">
+                                ${photos.map((src, idx) => `
+                                    <button type="button" onclick="window.__mktSelectDetailPhoto('${item.listingCode}', ${idx})" class="w-14 h-14 rounded-xl overflow-hidden border-2 shrink-0 cursor-pointer ${idx === marketDetailActivePhotoIdx ? 'border-[#FF7900]' : 'border-neutral-200'}">
+                                        <img src="${src}" class="w-full h-full object-cover">
+                                    </button>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="space-y-1 text-xs">
+                        <div class="flex justify-between items-start gap-2">
+                            <h3 class="font-black text-base text-[#171717]">${item.title}</h3>
+                            <button type="button" onclick="window.__mktToggleFavorite('${item.listingCode}')" class="p-2 rounded-xl border cursor-pointer ${fav ? 'border-rose-300 text-rose-600 bg-rose-50' : 'border-neutral-200 text-neutral-500'}">
+                                <i class="fa-${fav ? 'solid' : 'regular'} fa-heart"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm font-black text-[#FF7900]">${formatMarketPriceText(item)} ${item.isNegotiable ? '<span class="text-[10px] text-neutral-600 font-bold">(Bisa Nego)</span>' : ''}</p>
+                        <p class="text-[11px] text-neutral-600 font-semibold">${catObj.name} • ${item.subcategory || 'Umum'} • Kondisi: <b>${item.itemCondition || '-'}</b></p>
+                        <p class="text-[11px] text-neutral-700"><i class="fa-solid fa-location-dot text-[#FF7900]"></i> ${item.locationLabel || 'Kecamatan Lengkong, Sukabumi'}</p>
+                        <p class="text-[11px] text-neutral-700"><i class="fa-solid fa-user text-[#FF7900]"></i> Pemasang: <b>${item.ownerName || 'Warga Lengkong'}</b></p>
+                        <div class="bg-[#F3F3F3] p-3 rounded-2xl border text-xs text-[#171717] whitespace-pre-line mt-2">${item.description || '-'}</div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <a href="https://wa.me/${waTarget}?text=${encodeURIComponent(waText)}" target="_blank" class="py-3 bg-[#FF7900] text-white font-black rounded-2xl text-xs text-center flex items-center justify-center gap-1.5">
+                            <i class="fa-brands fa-whatsapp"></i> Chat WA
+                        </a>
+                        <button type="button" onclick="document.getElementById('modal-market-detail').classList.add('hidden'); startPersonalChat('${String(item.ownerName || 'Admin SIMADU').replace(/'/g, "\\'")}')" class="py-3 bg-[#171717] text-[#FF9800] font-black rounded-2xl text-xs cursor-pointer">
+                            Live Chat
+                        </button>
+                    </div>
+                    ${owned ? `
+                        <div class="grid grid-cols-2 gap-2 pt-1 border-t">
+                            <button type="button" onclick="document.getElementById('modal-market-detail').classList.add('hidden'); window.__mktOpenForm('${item.listingCode}')" class="py-2.5 bg-[#F3F3F3] text-[#171717] font-extrabold rounded-xl text-xs cursor-pointer">Edit Iklan</button>
+                            <button type="button" onclick="window.__mktDeleteListing('${item.listingCode}')" class="py-2.5 bg-rose-100 text-rose-800 font-extrabold rounded-xl text-xs cursor-pointer">Hapus Iklan</button>
+                        </div>
+                    ` : ''}
+                `;
+            }
+
+            window.__mktSelectDetailPhoto = function (code, idx) {
+                marketDetailActivePhotoIdx = Number(idx || 0);
+                const item = marketDB.listings.find(x => x.listingCode === String(code));
+                if (item) renderMarketDetailContent(item);
+            };
+
+            window.__mktDeleteListing = function (code) {
+                const target = marketDB.listings.find(x => x.listingCode === String(code));
+                if (!target) return;
+                if (!isListingOwnedByCurrentUser(target) && !isCurrentUserMarketAdmin()) {
+                    if (typeof showToast === 'function') showToast('Hanya pemilik iklan atau Admin yang dapat menghapus iklan ini.', 'error');
+                    return;
+                }
+                if (!confirm(`Hapus iklan "${target.title}"?`)) return;
+                marketDeletedCodes.push(String(target.listingCode));
+                marketDB.listings = marketDB.listings.filter(x => x.listingCode !== String(code));
+                document.getElementById('modal-market-detail')?.classList.add('hidden');
+                saveMarketDB('Iklan berhasil dihapus.');
+                if (currentSubTab === 'market') window.renderOlengMarketHome(document.getElementById('main-content'));
+            };
+
+            window.openMarketSellerDashboard = function () {
+                if (!currentUser) {
+                    if (typeof showToast === 'function') showToast('Masuk akun terlebih dahulu.', 'error');
+                    return;
+                }
+                const mine = isCurrentUserMarketAdmin()
+                    ? marketDB.listings
+                    : marketDB.listings.filter(item => isListingOwnedByCurrentUser(item));
+                const container = document.getElementById('main-content');
+                if (!container) return;
+                pushAppNavigationState('market-seller');
+                container.innerHTML = `
+                    <div class="p-4 space-y-4 pb-28 bg-white min-h-full">
+                        <div class="flex items-center justify-between gap-2 border-b pb-3">
+                            <div>
+                                <h2 class="font-black text-base text-[#171717]">Iklan Saya (${mine.length})</h2>
+                                <p class="text-[11px] text-neutral-600">Kelola atau pasang iklan baru di OLENG MARKET</p>
+                            </div>
+                            <button type="button" onclick="window.renderOlengMarketHome(document.getElementById('main-content'))" class="px-3 py-1.5 bg-[#F3F3F3] rounded-xl text-xs font-extrabold cursor-pointer">Kembali</button>
+                        </div>
+                        <button type="button" onclick="window.__mktOpenForm(null)" class="w-full py-3 bg-[#FF7900] text-white font-black rounded-2xl text-xs cursor-pointer">+ Pasang Iklan Baru</button>
+                        <div class="space-y-3">
+                            ${mine.length > 0 ? mine.map(item => `
+                                <div class="bg-white p-3.5 rounded-3xl border-2 border-neutral-200 space-y-2">
+                                    <div class="flex justify-between items-start gap-2">
+                                        <div>
+                                            <span class="text-[10px] font-black bg-[#171717] text-[#FF9800] px-2 py-0.5 rounded">${item.offerType} • ${item.listingCode}</span>
+                                            <h4 class="font-extrabold text-xs text-[#171717] mt-1">${item.title}</h4>
+                                            <p class="text-xs font-black text-[#FF7900]">${formatMarketPriceText(item)}</p>
+                                        </div>
+                                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#F3F3F3]">${item.status}</span>
+                                    </div>
+                                    <div class="flex gap-2 pt-1">
+                                        <button type="button" onclick="window.__mktOpenForm('${item.listingCode}')" class="px-3 py-1.5 bg-[#171717] text-white rounded-xl text-[10px] font-black cursor-pointer">Edit</button>
+                                        <button type="button" onclick="window.__mktDeleteListing('${item.listingCode}')" class="px-3 py-
 </body>
 </html>
