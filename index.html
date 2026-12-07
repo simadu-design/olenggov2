@@ -3010,27 +3010,6 @@
         async function sendPersonalChatMessage() { const inp = document.getElementById('chat-input'); if (!inp?.value.trim()) return; const v = inp.value.trim(); inp.value = ''; pushChatPayload(v); }
 
         
-        (function enforceCleanClickUnblock() {
-            function sweepHiddenBlockers() {
-                ['oleng-splash-screen', 'modal-force-lock', 'modal-fullscreen-map', 'modal-incoming-order', 'modal-incoming-chat', 'modal-chat-partner-info', 'modal-partner-deposit', 'modal-rating', 'modal-cart', 'modal-forgot', 'modal-notif', 'modal-confirm-logout', 'modal-market-form', 'modal-market-detail', 'modal-new-food'].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (!el) return;
-                    const isHidden = el.classList.contains('hidden') || el.style.display === 'none';
-                    el.style.pointerEvents = isHidden ? 'none' : 'auto';
-                });
-                document.querySelectorAll('.og-u-sheet').forEach(sh => {
-                    const open = sh.classList.contains('is-open');
-                    sh.style.pointerEvents = open ? 'auto' : 'none';
-                });
-            }
-            document.addEventListener('DOMContentLoaded', () => {
-                sweepHiddenBlockers();
-                setInterval(sweepHiddenBlockers, 1000);
-            });
-            window.addEventListener('load', sweepHiddenBlockers);
-        })();
-
-        
         (function guardHiddenOverlaysPointerEvents() {
             function refreshOverlayPointerEvents() {
                 ['oleng-splash-screen', 'modal-force-lock', 'modal-fullscreen-map', 'modal-incoming-order', 'modal-incoming-chat', 'modal-chat-partner-info', 'modal-partner-deposit', 'modal-rating', 'modal-cart', 'modal-forgot', 'modal-notif', 'modal-confirm-logout', 'modal-market-form', 'modal-market-detail', 'modal-new-food'].forEach(id => {
