@@ -1128,7 +1128,10 @@
                 if (!Array.isArray(db.authLogs)) db.authLogs = [];
                 db.authLogs.unshift(evt); db.authLogs = db.authLogs.slice(0, 100);
                 localStorage.setItem('oleng_go_db', JSON.stringify(db));
-                await syncAllToSupabase();
+                const syncRes = await syncAllToSupabase();
+            if (syncRes && !syncRes.ok && syncRes.error && typeof showToast === 'function') {
+                showToast('Peringatan sinkronisasi cloud: ' + syncRes.error, 'error');
+            }
             } catch (e) {}
         }
 
@@ -1556,10 +1559,24 @@
                 if (accountRows.length > 0) { const accRes = await supabaseClient.from('accounts').upsert(accountRows, { onConflict: 'account_id' }); if (accRes.error && !firstError) firstError = accRes.error.message; }
 
                 const merchantRows = (db.merchants || []).map((m, i) => ({ account_id: String(m.accountId || generateAutoAccountIdFromPhone(m.whatsapp || ('0810' + i), 'merchant')).toUpperCase(), name: m.name || '', owner_name: m.ownerName || m.name || 'Mitra Toko', ktp: m.ktp || '3202000000000000', subtitle: m.subtitle || m.name || '', category: m.category || 'Kuliner', status: m.status || 'Buka', banner_url: m.banner || DEFAULT_MAIN_BANNER, image_url: m.image || './olengorange2.png', rating: Number(m.rating || 5.0), rating_count: Number(m.ratingCount || 0), lat: Number(m.lat || -7.1240), lng: Number(m.lng || 106.8460), address: m.address || '', operational_hours: m.operationalHours || '', whatsapp: normalizePhone(m.whatsapp) || ADMIN_MAIN_WA, balance: Number(m.balance || 0) }));
-                if (merchantRows.length > 0) { const mRes = await supabaseClient.from('merchants').upsert(merchantRows, { onConflict: 'account_id' }); if (mRes.error && !firstError) firstError = mRes.error.message; }
+                if (merchantRows.length > 0) {
+                    let mRes = await supabaseClient.from('merchants').upsert(merchantRows, { onConflict: 'account_id' });
+                    if (mRes.error) {
+                        const coreMerchantRows = merchantRows.map(r => ({ account_id: r.account_id, name: r.name, subtitle: r.subtitle, category: r.category, status: r.status, banner_url: r.banner_url, image_url: r.image_url, rating: r.rating, lat: r.lat, lng: r.lng, address: r.address, whatsapp: r.whatsapp, balance: r.balance }));
+                        mRes = await supabaseClient.from('merchants').upsert(coreMerchantRows, { onConflict: 'account_id' });
+                    }
+                    if (mRes.error && !firstError) firstError = mRes.error.message;
+                }
 
                 const driverRows = (db.drivers || []).map((d, i) => ({ account_id: String(d.accountId || generateAutoAccountIdFromPhone(d.phone || ('0820' + i), 'driver')).toUpperCase(), name: d.name, ktp: d.ktp || '3202000000000000', plate: d.plate || 'F 0000 XX', bike_type: d.bikeType || 'Motor', vehicle: d.vehicle || 'Motor Mitra Lengkong', status: d.status || 'Online', location: d.location || 'Lengkong, Sukabumi', lat: Number(d.lat || -7.1235), lng: Number(d.lng || 106.8458), phone: normalizePhone(d.phone) || ADMIN_MAIN_WA, rating: Number(d.rating || 5.0), rating_count: Number(d.ratingCount || 0), balance: Number(d.balance || 0) }));
-                if (driverRows.length > 0) { const dRes = await supabaseClient.from('drivers').upsert(driverRows, { onConflict: 'account_id' }); if (dRes.error && !firstError) firstError = dRes.error.message; }
+                if (driverRows.length > 0) {
+                    let dRes = await supabaseClient.from('drivers').upsert(driverRows, { onConflict: 'account_id' });
+                    if (dRes.error) {
+                        const coreDriverRows = driverRows.map(r => ({ account_id: r.account_id, name: r.name, vehicle: r.vehicle, status: r.status, location: r.location, lat: r.lat, lng: r.lng, phone: r.phone, rating: r.rating, balance: r.balance }));
+                        dRes = await supabaseClient.from('drivers').upsert(coreDriverRows, { onConflict: 'account_id' });
+                    }
+                    if (dRes.error && !firstError) firstError = dRes.error.message;
+                }
 
                 const orderRows = (db.orders || []).slice(0, 100).map(o => ({ order_code: o.id, order_type: o.type || 'ojek', customer_name: o.customer, merchant_name: o.merchant, driver_name: o.driver, items_summary: o.items, pickup_label: o.pickup || '', dest_label: o.dest || '', total_amount: Number(o.total || 0), commission_amount: Number(o.commissionFee || 0), net_amount: Number(o.netEarnings || 0), status: normalizeOrderStatusCode(o.status || 'searching_driver'), settled: Boolean(o.settled), rating: o.rating ? Number(o.rating) : null, review_text: o.reviewText || null }));
                 if (orderRows.length > 0) await supabaseClient.from('orders').upsert(orderRows, { onConflict: 'order_code' });
