@@ -1288,14 +1288,35 @@
         }
 
         async function checkSupabaseConnectionStatus(showNotify = false) {
-            if (!window.supabase || typeof window.supabase.createClient !== 'function' || !supabaseClient) { lastSupabaseStatus = { ok: false, label: 'Supabase: Lokal Aktif', detail: 'SDK lokal' }; if (showNotify) showToast('Mode penyimpanan lokal aktif.', 'info'); return lastSupabaseStatus; }
+            if (!navigator.onLine) {
+                lastSupabaseStatus = { ok: false, label: 'Supabase: Tidak Terhubung', detail: 'Offline' };
+                if (showNotify) showToast('Perangkat sedang offline; data tersimpan lokal.', 'info');
+                return lastSupabaseStatus;
+            }
+            if (!window.supabase || typeof window.supabase.createClient !== 'function' || !supabaseClient) {
+                lastSupabaseStatus = { ok: false, label: 'Supabase: Tidak Terhubung', detail: 'SDK tidak tersedia' };
+                if (showNotify) showToast('SDK Supabase belum termuat.', 'info');
+                return lastSupabaseStatus;
+            }
             try {
-                const { error } = await Promise.race([supabaseClient.from('app_config').select('id').eq('id', 1).maybeSingle(), new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))]);
-                if (error) { lastSupabaseStatus = { ok: false, label: 'Supabase: Lokal Aktif', detail: error.message }; if (showNotify) showToast('Mode lokal aktif.', 'info'); return lastSupabaseStatus; }
+                const { error } = await Promise.race([
+                    supabaseClient.from('app_config').select('id').eq('id', 1).maybeSingle(),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
+                ]);
+                const errMsg = String(error?.message || '').toLowerCase();
+                if (error && (errMsg.includes('failed to fetch') || errMsg.includes('network') || errMsg.includes('timeout') || errMsg.includes('cors'))) {
+                    lastSupabaseStatus = { ok: false, label: 'Supabase: Tidak Terhubung', detail: error.message };
+                    if (showNotify) showToast('Koneksi ke Supabase gagal: ' + error.message, 'error');
+                    return lastSupabaseStatus;
+                }
                 lastSupabaseStatus = { ok: true, label: 'Supabase: Terhubung', detail: `Tersinkron ke ${SUPABASE_PROJECT_ID}` };
                 if (showNotify) showToast('Berhasil! Data & chat tersinkron dengan Supabase.', 'success');
                 return lastSupabaseStatus;
-            } catch (err) { lastSupabaseStatus = { ok: false, label: 'Supabase: Lokal Aktif', detail: err?.message || String(err) }; if (showNotify) showToast('Mode lokal aktif.', 'info'); return lastSupabaseStatus; }
+            } catch (err) {
+                lastSupabaseStatus = { ok: false, label: 'Supabase: Tidak Terhubung', detail: err?.message || String(err) };
+                if (showNotify) showToast('Gagal menghubungi Supabase: ' + (err?.message || err), 'error');
+                return lastSupabaseStatus;
+            }
         }
 
         
@@ -1342,6 +1363,8 @@
             const statusObj = await checkSupabaseConnectionStatus(showNotify);
             applySupabaseBadgeStyle(document.getElementById('supabase-status-badge'), statusObj);
             applySupabaseBadgeStyle(document.getElementById('home-supabase-badge'), statusObj);
+            const profText = document.getElementById('profile-sb-status-text');
+            if (profText) profText.textContent = statusObj.ok ? 'Terhubung' : 'Tidak Terhubung';
             return statusObj;
         }
 
