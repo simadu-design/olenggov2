@@ -1506,29 +1506,45 @@
             return Array.from(map.values());
         }
 
+        function trimHighTrafficCollections() {
+            if (Array.isArray(db.orders) && db.orders.length > 250) db.orders = db.orders.slice(0, 250);
+            if (Array.isArray(db.chats) && db.chats.length > 300) db.chats = db.chats.slice(-300);
+            if (Array.isArray(db.notifications) && db.notifications.length > 150) db.notifications = db.notifications.slice(0, 150);
+            if (Array.isArray(db.walletMutations) && db.walletMutations.length > 200) db.walletMutations = db.walletMutations.slice(0, 200);
+            if (Array.isArray(db.commissionLogs) && db.commissionLogs.length > 200) db.commissionLogs = db.commissionLogs.slice(0, 200);
+            if (Array.isArray(db.authLogs) && db.authLogs.length > 120) db.authLogs = db.authLogs.slice(0, 120);
+            if (Array.isArray(db.driverChangeLogs) && db.driverChangeLogs.length > 150) db.driverChangeLogs = db.driverChangeLogs.slice(0, 150);
+            if (Array.isArray(db.reviews) && db.reviews.length > 150) db.reviews = db.reviews.slice(0, 150);
+        }
+
+        function generateUniqueOrderCode(prefix = 'ORD') {
+            const stamp = Date.now().toString(36).toUpperCase().slice(-5);
+            const rnd = Math.floor(100 + Math.random() * 899);
+            return `${prefix}-${stamp}-${rnd}`;
+        }
+
         async function syncAllToSupabase() {
             if (!supabaseClient || isSyncingNow) return { ok: false, error: 'Supabase belum siap' };
             if (!navigator.onLine) { enqueueOfflineSync('offline_save'); return { ok: false, error: 'Offline (antrean tersimpan)' }; }
             ensureRoleListsSyncedFromUsers();
+            trimHighTrafficCollections();
             const activePricing = getSyncedPricingConfig();
             isSyncingNow = true;
             try {
                 let firstError = null;
                 const localMarketSnapshot = JSON.parse(localStorage.getItem('oleng_market_addon_db_v1') || 'null');
-                const marketItemsToSync = Array.isArray(localMarketSnapshot?.listings) ? localMarketSnapshot.listings : (db.marketListings || []);
-                const deletedMarketSnapshot = JSON.parse(localStorage.getItem('oleng_market_deleted_codes_v1') || '[]');
+                const marketItemsToSync = Array.isArray(localMarketSnapshot?.listings) ? localMarketSnapshot.listings.slice(0, 150) : (db.marketListings || []).slice(0, 150);
+                const deletedMarketSnapshot = (JSON.parse(localStorage.getItem('oleng_market_deleted_codes_v1') || '[]') || []).slice(-200);
                 const extraState = {
                     pricing: activePricing,
                     qrisImage: db.qrisImage || customQrisImage || DEFAULT_QRIS_IMAGE,
-                    promoCodes: db.promoCodes || [],
-                    foods: db.foods || [],
-                    notifications: db.notifications || [],
-                    chats: db.chats || [],
-                    walletMutations: db.walletMutations || [],
-                    commissionLogs: db.commissionLogs || [],
-                    authLogs: db.authLogs || [],
-                    driverChangeLogs: db.driverChangeLogs || [],
-                    reviews: db.reviews || [],
+                    promoCodes: (db.promoCodes || []).slice(0, 50),
+                    notifications: (db.notifications || []).slice(0, 80),
+                    walletMutations: (db.walletMutations || []).slice(0, 100),
+                    commissionLogs: (db.commissionLogs || []).slice(0, 100),
+                    authLogs: (db.authLogs || []).slice(0, 60),
+                    driverChangeLogs: (db.driverChangeLogs || []).slice(0, 80),
+                    reviews: (db.reviews || []).slice(0, 80),
                     marketListings: marketItemsToSync,
                     deletedMarketCodes: deletedMarketSnapshot,
                     updatedAt: Date.now()
@@ -1545,14 +1561,14 @@
                 const driverRows = (db.drivers || []).map((d, i) => ({ account_id: String(d.accountId || generateAutoAccountIdFromPhone(d.phone || ('0820' + i), 'driver')).toUpperCase(), name: d.name, ktp: d.ktp || '3202000000000000', plate: d.plate || 'F 0000 XX', bike_type: d.bikeType || 'Motor', vehicle: d.vehicle || 'Motor Mitra Lengkong', status: d.status || 'Online', location: d.location || 'Lengkong, Sukabumi', lat: Number(d.lat || -7.1235), lng: Number(d.lng || 106.8458), phone: normalizePhone(d.phone) || ADMIN_MAIN_WA, rating: Number(d.rating || 5.0), rating_count: Number(d.ratingCount || 0), balance: Number(d.balance || 0) }));
                 if (driverRows.length > 0) { const dRes = await supabaseClient.from('drivers').upsert(driverRows, { onConflict: 'account_id' }); if (dRes.error && !firstError) firstError = dRes.error.message; }
 
-                const orderRows = (db.orders || []).map(o => ({ order_code: o.id, order_type: o.type || 'ojek', customer_name: o.customer, merchant_name: o.merchant, driver_name: o.driver, items_summary: o.items, pickup_label: o.pickup || '', dest_label: o.dest || '', total_amount: Number(o.total || 0), commission_amount: Number(o.commissionFee || 0), net_amount: Number(o.netEarnings || 0), status: normalizeOrderStatusCode(o.status || 'searching_driver'), settled: Boolean(o.settled), rating: o.rating ? Number(o.rating) : null, review_text: o.reviewText || null }));
+                const orderRows = (db.orders || []).slice(0, 100).map(o => ({ order_code: o.id, order_type: o.type || 'ojek', customer_name: o.customer, merchant_name: o.merchant, driver_name: o.driver, items_summary: o.items, pickup_label: o.pickup || '', dest_label: o.dest || '', total_amount: Number(o.total || 0), commission_amount: Number(o.commissionFee || 0), net_amount: Number(o.netEarnings || 0), status: normalizeOrderStatusCode(o.status || 'searching_driver'), settled: Boolean(o.settled), rating: o.rating ? Number(o.rating) : null, review_text: o.reviewText || null }));
                 if (orderRows.length > 0) await supabaseClient.from('orders').upsert(orderRows, { onConflict: 'order_code' });
 
-                const foodRows = (db.foods || []).map(f => ({ id: Number(f.id), merchant_id: Number(f.merchantId || 1), name: f.name, price: Number(f.promoPrice > 0 ? f.promoPrice : (f.price || 15000)), description: f.desc || '', stock: Number(f.stock ?? 20), image_url: f.image || './olengorange2.png' }));
+                const foodRows = (db.foods || []).slice(0, 200).map(f => ({ id: Number(f.id), merchant_id: Number(f.merchantId || 1), name: f.name, price: Number(f.promoPrice > 0 ? f.promoPrice : (f.price || 15000)), description: f.desc || '', stock: Number(f.stock ?? 20), image_url: f.image || './olengorange2.png' }));
                 if (foodRows.length > 0) await supabaseClient.from('foods').upsert(foodRows, { onConflict: 'id' });
 
-                const chatRows = (db.chats || []).map(c => ({ id: Number(c.id), sender_name: c.from, receiver_name: c.to, message_text: c.text, sent_time: c.time || '' }));
-                if (chatRows.length > 0) await supabaseClient.from('chats').upsert(chatRows, { onConflict: 'id' });
+                const recentChats = (db.chats || []).slice(-120).map(c => ({ id: Number(c.id), sender_name: c.from, receiver_name: c.to, message_text: c.text, sent_time: c.time || '' }));
+                if (recentChats.length > 0) await supabaseClient.from('chats').upsert(recentChats, { onConflict: 'id' });
 
                 return { ok: !firstError, error: firstError };
             } catch (err) { enqueueOfflineSync('sync_retry'); return { ok: false, error: err?.message || String(err) }; }
@@ -1841,7 +1857,8 @@
                 syncAllToSupabase().catch(() => {});
             } catch (e) { console.warn('Init error:', e); }
             finally { const splash = document.getElementById('oleng-splash-screen'); if (splash) { splash.classList.add('opacity-0'); setTimeout(() => { splash.style.display = 'none'; }, 400); } }
-            setInterval(() => { processDriverResponseTimeouts(); flushOfflineSyncQueue(); if (!document.hidden && !isUserCurrentlyTypingOrEditing()) pullInitialFromSupabase(false); }, 6000);
+            setInterval(() => { processDriverResponseTimeouts(); flushOfflineSyncQueue(); if (!document.hidden && !isUserCurrentlyTypingOrEditing()) pullInitialFromSupabase(false); }, 22000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden && currentUser && !isUserCurrentlyTypingOrEditing()) { flushOfflineSyncQueue(); scheduleRealtimePullDebounced(150); } });
         });
     </script>
     <script>
@@ -2224,10 +2241,11 @@
                 if (!appendOrderStatusHistory(order, 'completed', 'driver', order.driver || 'Driver', 'Pesanan diterima pelanggan')) return showToast('Transisi ke completed tidak valid.', 'error');
                 if (tempDeliveryProofUrl) { order.deliveryProof = tempDeliveryProofUrl; tempDeliveryProofUrl = null; }
                 hasPendingMediaSelection = false; order.paymentStatus = 'paid';
-                if (!order.settled) {
+                const alreadyMutated = (db.walletMutations || []).some(m => m.type === 'ORDER_COMPLETE' && String(m.orderId || '') === String(order.id));
+                if (!order.settled && !alreadyMutated) {
                     const cfg = getSyncedPricingConfig(), pct = Number(cfg.commissionPercent || 10), commissionFee = Math.round((order.total * pct) / 100), netEarnings = Math.max(0, order.total - commissionFee), activeRole = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role;
-                    if (activeRole === 'merchant' || activeRole === 'admin') { const m = db.merchants.find(x => x.name === order.merchant || normalizePhone(x.whatsapp) === normalizePhone(currentUser.phone)); if (m) m.balance = Number(m.balance || 0) + netEarnings; const u = db.users.find(x => (x.role === 'merchant' || x.role === 'admin') && (x.name === order.merchant || normalizePhone(x.phone) === normalizePhone(currentUser.phone))); if (u) u.balance = Number(u.balance || 0) + netEarnings; recordWalletMutation({ ownerName: m ? m.name : order.merchant, role: 'merchant', type: 'ORDER_COMPLETE', label: `Order ${order.id} Selesai`, amount: order.total, commission: commissionFee, netAmount: netEarnings }); }
-                    else { const d = db.drivers.find(x => x.name === order.driver || normalizePhone(x.phone) === normalizePhone(currentUser.phone)); if (d) d.balance = Number(d.balance || 0) + netEarnings; const u = db.users.find(x => x.role === 'driver' && (x.name === order.driver || normalizePhone(x.phone) === normalizePhone(currentUser.phone))); if (u) u.balance = Number(u.balance || 0) + netEarnings; recordWalletMutation({ ownerName: d ? d.name : order.driver, role: 'driver', type: 'ORDER_COMPLETE', label: `Order ${order.id} Selesai`, amount: order.total, commission: commissionFee, netAmount: netEarnings }); }
+                    if (activeRole === 'merchant' || activeRole === 'admin') { const m = db.merchants.find(x => x.name === order.merchant || normalizePhone(x.whatsapp) === normalizePhone(currentUser.phone)); if (m) m.balance = Number(m.balance || 0) + netEarnings; const u = db.users.find(x => (x.role === 'merchant' || x.role === 'admin') && (x.name === order.merchant || normalizePhone(x.phone) === normalizePhone(currentUser.phone))); if (u) u.balance = Number(u.balance || 0) + netEarnings; recordWalletMutation({ ownerName: m ? m.name : order.merchant, orderId: order.id, role: 'merchant', type: 'ORDER_COMPLETE', label: `Order ${order.id} Selesai`, amount: order.total, commission: commissionFee, netAmount: netEarnings }); }
+                    else { const d = db.drivers.find(x => x.name === order.driver || normalizePhone(x.phone) === normalizePhone(currentUser.phone)); if (d) d.balance = Number(d.balance || 0) + netEarnings; const u = db.users.find(x => x.role === 'driver' && (x.name === order.driver || normalizePhone(x.phone) === normalizePhone(currentUser.phone))); if (u) u.balance = Number(u.balance || 0) + netEarnings; recordWalletMutation({ ownerName: d ? d.name : order.driver, orderId: order.id, role: 'driver', type: 'ORDER_COMPLETE', label: `Order ${order.id} Selesai`, amount: order.total, commission: commissionFee, netAmount: netEarnings }); }
                     const adminUser = db.users.find(x => x.role === 'admin'); if (adminUser) adminUser.balance = Number(adminUser.balance || 0) + commissionFee;
                     db.commissionLogs.unshift({ id: 'KOM-' + Date.now(), orderId: order.id, amount: commissionFee, netAmount: netEarnings, pct, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
                     order.settled = true; order.commissionFee = commissionFee; order.netEarnings = netEarnings;
@@ -2350,6 +2368,45 @@
 
         function removeFromCart(idx) { db.cart.splice(idx, 1); saveDB('Item dihapus dari keranjang.', false); updateCartUI(); }
 
+        async function deductFoodStockAtomicViaRpc(groupedEntries) {
+            if (!supabaseClient || !navigator.onLine) {
+                return { ok: true, mode: 'local' };
+            }
+            const deductedItems = [];
+            try {
+                for (const [fId, qty] of groupedEntries) {
+                    const { data, error } = await supabaseClient.rpc('oleng_deduct_food_stock', {
+                        p_food_id: Number(fId),
+                        p_qty: Number(qty)
+                    });
+                    if (error) {
+                        // Jika fungsi RPC belum dibuat di database Supabase, pakai fallback sinkronisasi lokal + upsert
+                        const msgLow = String(error.message || '').toLowerCase();
+                        if (msgLow.includes('function') && msgLow.includes('does not exist')) {
+                            return { ok: true, mode: 'fallback_no_rpc' };
+                        }
+                        throw error;
+                    }
+                    if (data !== true) {
+                        // Rollback stok yang sempat terpotong pada item sebelumnya di transaksi ini
+                        for (const prev of deductedItems) {
+                            await supabaseClient.from('foods').update({ stock: Number(prev.prevStock) }).eq('id', Number(prev.id));
+                        }
+                        const foodObj = (db.foods || []).find(f => Number(f.id) === Number(fId));
+                        return { ok: false, soldOutName: foodObj?.name || 'item' };
+                    }
+                    const localFood = (db.foods || []).find(f => Number(f.id) === Number(fId));
+                    deductedItems.push({ id: Number(fId), prevStock: Number(localFood?.stock ?? 0) });
+                }
+                return { ok: true, mode: 'rpc' };
+            } catch (err) {
+                for (const prev of deductedItems) {
+                    try { await supabaseClient.from('foods').update({ stock: Number(prev.prevStock) }).eq('id', Number(prev.id)); } catch (e) {}
+                }
+                return { ok: false, error: err?.message || String(err) };
+            }
+        }
+
         async function submitFoodOrder() {
             if (isSubmittingOrder) return; if (db.cart.length === 0) return showToast('Keranjang masih kosong!', 'error');
             const merchant = db.activeMerchant || db.merchants.find(m => String(m.id) === String(db.cart[0]?.merchantId)) || db.merchants[0];
@@ -2360,12 +2417,19 @@
                 const grouped = new Map(); db.cart.forEach(item => { const k = Number(item.id); grouped.set(k, (grouped.get(k) || 0) + 1); });
                 let subtotal = 0;
                 for (const [fId, qty] of grouped.entries()) { const foodObj = (db.foods || []).find(f => Number(f.id) === fId), stokNow = Number(foodObj?.stock ?? 0); if (!foodObj || stokNow < qty || foodObj.available === false) return showToast(`Stok produk "${foodObj?.name || 'item'}" tidak mencukupi (tersedia ${stokNow}).`, 'error'); subtotal += getEffectiveMenuPrice(foodObj) * qty; }
+
+                const rpcRes = await deductFoodStockAtomicViaRpc(Array.from(grouped.entries()));
+                if (!rpcRes.ok) {
+                    if (rpcRes.soldOutName) return showToast(`Stok "${rpcRes.soldOutName}" baru saja habis/terpesan pembeli lain!`, 'error');
+                    return showToast('Gagal memvalidasi stok ke server: ' + (rpcRes.error || 'coba lagi'), 'error');
+                }
+
                 for (const [fId, qty] of grouped.entries()) { const foodObj = (db.foods || []).find(f => Number(f.id) === fId); if (foodObj) { foodObj.stock = Math.max(0, Number(foodObj.stock ?? 0) - qty); if (foodObj.stock <= 0) foodObj.available = false; } }
                 const pLat = Array.isArray(userCurrentLatLng) && typeof userCurrentLatLng[0] === 'number' ? userCurrentLatLng[0] : merchant.lat, pLng = Array.isArray(userCurrentLatLng) && typeof userCurrentLatLng[1] === 'number' ? userCurrentLatLng[1] : merchant.lng;
                 const distKm = Math.max(0.1, Math.round(calculateDistance(pLat, pLng, destLatLng[0], destLatLng[1]) * 1.25 * 10) / 10), ongkir = calculateShippingCost(distKm, 'food'), paymentMethod = sanitizePlainText(document.getElementById('cart-payment-method')?.value || 'Tunai');
                 const discVal = activePromoCart ? Math.min(subtotal + ongkir, Number(activePromoCart.discount || 0)) : 0;
                 const proofSaved = tempPaymentProofUrl || null; tempPaymentProofUrl = null; hasPendingMediaSelection = false;
-                const cfg = getSyncedPricingConfig(), nowMs = Date.now(), driverDeadlineMs = nowMs + Number(cfg.driverTimeoutMinutes || 5) * 60000, storeDeadlineMs = nowMs + Number(cfg.storeTimeoutMinutes || 5) * 60000, orderCode = 'ORD-' + Math.floor(1000 + Math.random() * 9000);
+                const cfg = getSyncedPricingConfig(), nowMs = Date.now(), driverDeadlineMs = nowMs + Number(cfg.driverTimeoutMinutes || 5) * 60000, storeDeadlineMs = nowMs + Number(cfg.storeTimeoutMinutes || 5) * 60000, orderCode = generateUniqueOrderCode('ORD');
                 const newOrder = { id: orderCode, type: 'food', createdAtMs: nowMs, customer: currentUser.name, merchant: merchant.name, merchantId: merchant.id, driver: driver.name, assignedDriverPhone: normalizePhone(driver.phone), driverConfirmed: true, driverResponseDeadline: driverDeadlineMs, driverSearchDeadline: driverDeadlineMs, storeResponseDeadline: storeDeadlineMs, total: Math.max(0, subtotal + ongkir - discVal), promoCode: activePromoCart?.code || '', discountAmount: discVal, distanceKm: distKm, shippingFee: ongkir, paymentMethod, paymentStatus: paymentMethod === 'Tunai' ? 'unpaid' : 'pending_verification', paymentProof: proofSaved, status: 'searching_driver', items: formatCompactOrderItems(db.cart), pickup: document.getElementById('cart-pickup-label')?.innerText || `${pLat}, ${pLng}`, pickupLat: Number(pLat), pickupLng: Number(pLng), dest: document.getElementById('cart-dest-label')?.innerText || `${destLatLng[0]}, ${destLatLng[1]}`, destLat: Number(destLatLng[0]), destLng: Number(destLatLng[1]), settled: false, rating: null, reviewText: '', statusHistory: [{ fromStatus: null, toStatus: 'searching_driver', label: ORDER_STATUS_LABELS.searching_driver, actorRole: 'customer', actorName: currentUser.name, note: `Menugaskan driver ${driver.name} (${paymentMethod})`, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }], driverChangeHistory: [] };
                 recordDriverChangeLog(newOrder, null, driver.name, 'Konfirmasi driver oleh pelanggan', 'CONFIRM');
                 db.orders.unshift(newOrder); db.cart = []; activePromoCart = null; resetDriverSelectionDraft(); syncDriverAvailabilityLocks(); localStorage.setItem('oleng_go_db', JSON.stringify(db));
@@ -2385,7 +2449,7 @@
                 const to = sanitizePlainText(document.getElementById('ojek-to')?.innerText || document.getElementById('ojek-to')?.value || savedOjekRouteDraft.toText || `${destLatLng[0]}, ${destLatLng[1]}`);
                 const from = sanitizePlainText(document.getElementById('ojek-from')?.innerText || document.getElementById('ojek-from')?.value || savedOjekRouteDraft.fromText || `${userCurrentLatLng[0]}, ${userCurrentLatLng[1]}`);
                 if (!from || !to) return showToast('Tentukan titik awal/jemputan dan titik tujuan terlebih dahulu.', 'error');
-                const distKm = calculateDistance(userCurrentLatLng[0], userCurrentLatLng[1], destLatLng[0], destLatLng[1]), rawFare = calculateShippingCost(distKm, 'ojek'), discOjek = activePromoOjek ? Math.min(rawFare, Number(activePromoOjek.discount || 0)) : 0, fare = Math.max(0, rawFare - discOjek), orderCode = 'OJK-' + Math.floor(1000 + Math.random() * 9000), cfg = getSyncedPricingConfig(), nowMs = Date.now(), driverDeadlineMs = nowMs + Number(cfg.driverTimeoutMinutes || 5) * 60000, paymentMethod = sanitizePlainText(document.getElementById('ojek-payment-method')?.value || 'Tunai');
+                const distKm = calculateDistance(userCurrentLatLng[0], userCurrentLatLng[1], destLatLng[0], destLatLng[1]), rawFare = calculateShippingCost(distKm, 'ojek'), discOjek = activePromoOjek ? Math.min(rawFare, Number(activePromoOjek.discount || 0)) : 0, fare = Math.max(0, rawFare - discOjek), orderCode = generateUniqueOrderCode('OJK'), cfg = getSyncedPricingConfig(), nowMs = Date.now(), driverDeadlineMs = nowMs + Number(cfg.driverTimeoutMinutes || 5) * 60000, paymentMethod = sanitizePlainText(document.getElementById('ojek-payment-method')?.value || 'Tunai');
                 const proofSaved = tempPaymentProofUrl || null; tempPaymentProofUrl = null; hasPendingMediaSelection = false;
                 const newOrder = { id: orderCode, type: 'ojek', createdAtMs: nowMs, customer: currentUser.name, merchant: 'Layanan Ojek Online', driver: driver.name, assignedDriverPhone: normalizePhone(driver.phone), driverConfirmed: true, driverResponseDeadline: driverDeadlineMs, driverSearchDeadline: driverDeadlineMs, total: fare, promoCode: activePromoOjek?.code || '', discountAmount: discOjek, distanceKm: distKm, shippingFee: fare, paymentMethod, paymentStatus: paymentMethod === 'Tunai' ? 'unpaid' : 'pending_verification', paymentProof: proofSaved, status: 'searching_driver', items: `Ojek (${from} → ${to})`, pickup: from, pickupLat: Number(userCurrentLatLng[0]), pickupLng: Number(userCurrentLatLng[1]), dest: to, destLat: Number(destLatLng[0]), destLng: Number(destLatLng[1]), settled: false, rating: null, reviewText: '', statusHistory: [{ fromStatus: null, toStatus: 'searching_driver', label: ORDER_STATUS_LABELS.searching_driver, actorRole: 'customer', actorName: currentUser.name, note: `Konfirmasi driver ${driver.name} (${paymentMethod})`, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }], driverChangeHistory: [] };
                 recordDriverChangeLog(newOrder, null, driver.name, 'Konfirmasi driver ojek oleh pelanggan', 'CONFIRM');
