@@ -1651,11 +1651,37 @@
 
         function isOrderTargetedToCurrentUser(order) {
             if (!currentUser || !order) return false;
-            const role = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role, { names, phones } = getPartnerIdentityKeys();
+            const role = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role;
             if (role === 'admin') return false;
-            if (role === 'customer') return names.has(normalizeMatchKey(order.customer));
-            if (role === 'driver') { const ordDriverKey = normalizeMatchKey(order.driver), ordDriverPhone = normalizePhone(order.assignedDriverPhone || order.driverPhone); return Boolean((ordDriverKey && names.has(ordDriverKey)) || (ordDriverPhone && phones.has(ordDriverPhone))); }
-            if (role === 'merchant') return Boolean(normalizeMatchKey(order.merchant) && names.has(normalizeMatchKey(order.merchant)));
+            const { names, phones } = getPartnerIdentityKeys();
+            if (role === 'customer') {
+                const custKey = normalizeMatchKey(order.customer);
+                return Boolean(custKey && names.has(custKey));
+            }
+            if (role === 'driver') {
+                const ordDriverKey = normalizeMatchKey(order.driver);
+                const ordDriverPhone = normalizePhone(order.assignedDriverPhone || order.driverPhone || order.driver_phone || '');
+                const nameMatch = Boolean(ordDriverKey && names.has(ordDriverKey));
+                const phoneMatch = Boolean(ordDriverPhone && phones.has(ordDriverPhone));
+                return nameMatch || phoneMatch;
+            }
+            if (role === 'merchant') {
+                if (order.type === 'ojek' || String(order.merchant || '').toLowerCase() === 'layanan ojek online') return false;
+                const ordMerchantKey = normalizeMatchKey(order.merchant);
+                if (!ordMerchantKey) return false;
+                const matchedStore = (db.merchants || []).find(m => normalizeMatchKey(m.name) === ordMerchantKey);
+                const myPhone = normalizePhone(currentUser.phone);
+                const myAcc = String(currentUser.accountId || '').toUpperCase();
+                if (matchedStore) {
+                    const storeAcc = String(matchedStore.accountId || '').toUpperCase();
+                    const storePhone = normalizePhone(matchedStore.whatsapp || matchedStore.phone || '');
+                    const byAcc = Boolean(myAcc && storeAcc && myAcc === storeAcc);
+                    const byPhone = Boolean(myPhone && storePhone && myPhone === storePhone);
+                    const byName = names.has(ordMerchantKey);
+                    return byAcc || byPhone || byName;
+                }
+                return names.has(ordMerchantKey);
+            }
             return false;
         }
 
