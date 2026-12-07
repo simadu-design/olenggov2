@@ -100,6 +100,35 @@
         .og-v-card:hover, .og-v-card.is-open { border-color: #FF7900; }
         .og-v-icon { width: 38px; height: 38px; border-radius: 12px; background: #FFF7ED; color: #FF7900; border: 1px solid rgba(255, 121, 0, 0.3); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
         .og-v-body { background: #F3F3F3; border: 1.5px solid #E5E7EB; border-radius: 16px; padding: 12px; margin-top: 6px; font-size: 12px; color: #171717; }
+    
+        body:not(.og-profile-active) .og-universal-sync-bar,
+        body:not(.og-profile-active) #og-unified-live-sync-bar,
+        body:not(.og-profile-active) #home-supabase-badge {
+            display: none !important;
+        }
+        .og-u-sheet:not(.is-open) {
+            display: none !important;
+            pointer-events: none !important;
+        }
+        #modal-force-lock.hidden,
+        #modal-fullscreen-map.hidden,
+        #modal-incoming-order.hidden,
+        #modal-incoming-chat.hidden,
+        #modal-chat-partner-info.hidden,
+        #modal-partner-deposit.hidden,
+        #modal-rating.hidden,
+        #modal-cart.hidden,
+        #modal-forgot.hidden,
+        #modal-notif.hidden,
+        #modal-confirm-logout.hidden,
+        #modal-market-form.hidden,
+        #modal-market-detail.hidden,
+        #modal-new-food.hidden,
+        #oleng-splash-screen.opacity-0 {
+            display: none !important;
+            pointer-events: none !important;
+        }
+
     </style>
 </head>
 <body class="h-full flex flex-col items-center justify-center bg-[#171717]">
@@ -2140,6 +2169,7 @@
         function getEffectiveDashboardRole() { return !currentUser ? 'customer' : ((currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role); }
 
         function renderDashboardContent(tab, recordHistory = true) {
+            document.body.classList.toggle('og-profile-active', tab === 'profile');
             if (mapInstance) { try { currentMapZoom = mapInstance.getZoom(); currentMapCenter = mapInstance.getCenter(); } catch (e) {} mapInstance.remove(); mapInstance = null; homeLayerGroup = null; }
             if (ojekMapInstance) { ojekMapInstance.remove(); ojekMapInstance = null; }
             if (checkoutMapInstance) { checkoutMapInstance.remove(); checkoutMapInstance = null; }
@@ -2618,6 +2648,7 @@
         function goToAdminTopUpChat() { openPartnerDepositModal(); }
 
         function renderProfile(container) {
+            document.body.classList.add('og-profile-active');
             tempUserProfilePhoto = null; hasPendingMediaSelection = false;
             const activeRole = (currentUser.role === 'admin' && adminViewMode) ? adminViewMode : currentUser.role, balanceVal = getProfileSyncedBalance();
             const matchedStore = (db.merchants || []).find(m => normalizePhone(m.whatsapp) === normalizePhone(currentUser.phone) || normalizeMatchKey(m.name) === normalizeMatchKey(currentUser.shopName));
@@ -3017,6 +3048,41 @@
                 setInterval(refreshOverlayPointerEvents, 1500);
             });
             window.addEventListener('load', refreshOverlayPointerEvents);
+        })();
+
+        
+        (function ensureClicksWorkEverywhere() {
+            function cleanBlockers() {
+                const splash = document.getElementById('oleng-splash-screen');
+                if (splash && (splash.classList.contains('opacity-0') || getComputedStyle(splash).opacity === '0')) {
+                    splash.style.display = 'none';
+                    splash.style.pointerEvents = 'none';
+                }
+                ['modal-force-lock', 'modal-fullscreen-map', 'modal-incoming-order', 'modal-incoming-chat', 'modal-chat-partner-info', 'modal-partner-deposit', 'modal-rating', 'modal-cart', 'modal-forgot', 'modal-notif', 'modal-confirm-logout', 'modal-market-form', 'modal-market-detail', 'modal-new-food'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const closed = el.classList.contains('hidden');
+                    el.style.pointerEvents = closed ? 'none' : 'auto';
+                    if (closed) el.style.display = 'none';
+                    else el.style.display = '';
+                });
+                document.querySelectorAll('.og-u-sheet').forEach(sh => {
+                    const open = sh.classList.contains('is-open');
+                    sh.style.pointerEvents = open ? 'auto' : 'none';
+                    sh.style.display = open ? 'flex' : 'none';
+                });
+                if (!document.body.classList.contains('og-profile-active')) {
+                    document.querySelectorAll('#og-unified-live-sync-bar, .og-universal-sync-bar').forEach(b => {
+                        if (!b.closest('#view-auth')) b.style.display = 'none';
+                    });
+                }
+            }
+            window.addEventListener('DOMContentLoaded', () => {
+                cleanBlockers();
+                setInterval(cleanBlockers, 800);
+            });
+            window.addEventListener('load', cleanBlockers);
+            document.addEventListener('click', cleanBlockers, true);
         })();
 
         function showToast(msg, type = 'success') {
